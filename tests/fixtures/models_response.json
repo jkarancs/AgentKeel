@@ -1,0 +1,29 @@
+{
+  "data": [
+    {
+      "id": "google/gemini-2.5-flash-lite",
+      "name": "Google: Gemini 2.5 Flash Lite",
+      "context_length": 1048576,
+      "pricing": {"prompt": "0.0000001", "completion": "0.0000004", "request": "0"},
+      "supported_parameters": ["tools", "tool_choice", "response_format", "structured_outputs", "temperature"]
+    },
+    {
+      "id": "openai/gpt-5",
+      "name": "OpenAI: GPT-5",
+      "context_length": 400000,
+      "pricing": {"prompt": "0.00000125", "completion": "0.00001"},
+      "supported_parameters": ["tools", "response_format"]
+    },
+    {
+      "id": "meta-llama/llama-3.3-70b-instruct:free",
+      "name": "Meta: Llama 3.3 70B Instruct (free)",
+      "context_length": 65536,
+      "pricing": {"prompt": "0", "completion": "0"},
+      "supported_parameters": ["temperature"]
+    },
+    {
+      "id": "mystery/no-pricing",
+      "name": "Catalog entry with no pricing block"
+    }
+  ]
+}
