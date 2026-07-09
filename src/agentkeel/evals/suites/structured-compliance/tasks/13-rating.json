@@ -1,0 +1,14 @@
+{
+  "id": "rating",
+  "input": "Overall I'd give it 4 out of 5 stars.",
+  "golden": {
+    "rating": 4,
+    "max_rating": 5
+  },
+  "metadata": {
+    "schema": {
+      "rating": "integer",
+      "max_rating": "integer"
+    }
+  }
+}

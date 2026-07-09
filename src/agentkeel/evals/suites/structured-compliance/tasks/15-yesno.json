@@ -1,0 +1,12 @@
+{
+  "id": "yesno",
+  "input": "Does the plan include unlimited storage? Yes, every paid tier does.",
+  "golden": {
+    "answer": "yes"
+  },
+  "metadata": {
+    "schema": {
+      "answer": "string"
+    }
+  }
+}

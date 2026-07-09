@@ -1,0 +1,11 @@
+{
+  "id": "product-demo-notes-app",
+  "input": "Video: Meet Notion-style app 'Slate'\n\nTranscript:\n[00:00] Slate is a notes app that blends documents and databases.\n[00:18] Every page can hold text, tables, and embedded views.\n[00:40] You can turn any list into a kanban board with one click.\n[01:02] Real-time collaboration shows teammates' cursors live.\n[01:25] Templates let you spin up a project tracker in seconds.\n[01:50] Offline mode syncs changes when you reconnect.\n[02:10] Pricing starts free for individuals, nine dollars for teams.",
+  "golden": "A demo of Slate, a notes app blending documents and databases where pages hold text, tables, and views, and any list becomes a kanban board in one click [00:40]. It highlights live collaboration, templates, and offline sync [01:50], with free individual and nine-dollar team pricing.",
+  "approved": false,
+  "metadata": {
+    "domain": "product-demo",
+    "length_band": "medium",
+    "source": "synthetic"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "id": "contact",
+  "input": "Contact: Jordan Alvarez (jordan.alvarez@example.com).",
+  "golden": {
+    "name": "Jordan Alvarez",
+    "email": "jordan.alvarez@example.com"
+  },
+  "metadata": {
+    "schema": {
+      "name": "string",
+      "email": "string"
+    }
+  }
+}

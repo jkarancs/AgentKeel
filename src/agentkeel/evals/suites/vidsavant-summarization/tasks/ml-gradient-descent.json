@@ -1,0 +1,11 @@
+{
+  "id": "ml-gradient-descent",
+  "input": "Video: Gradient descent, intuitively\n\nTranscript:\n[00:00] Gradient descent is how most models learn, so let's build intuition.\n[00:20] Imagine standing on a foggy hill wanting to reach the lowest valley.\n[00:40] You can only feel the slope under your feet - that's the gradient.\n[01:05] You take a step downhill proportional to how steep it is.\n[01:30] The step size is the learning rate; too big and you overshoot the valley.\n[01:55] Too small and training takes forever or stalls on a plateau.\n[02:20] Repeat this thousands of times and you converge near a minimum.\n[02:45] For non-convex loss surfaces you may land in a local minimum, not the global one.\n[03:05] Momentum helps by carrying velocity through small bumps.",
+  "golden": "An intuitive walkthrough of gradient descent as descending a foggy hill by feeling the local slope [00:40] and stepping downhill. The learning rate controls step size - too large overshoots, too small stalls [01:30] - and repeating converges near a minimum, though non-convex surfaces risk local minima [02:45], which momentum helps escape.",
+  "approved": false,
+  "metadata": {
+    "domain": "ml-lecture",
+    "length_band": "medium",
+    "source": "synthetic"
+  }
+}

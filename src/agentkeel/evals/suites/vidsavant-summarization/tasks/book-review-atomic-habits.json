@@ -1,0 +1,11 @@
+{
+  "id": "book-review-atomic-habits",
+  "input": "Video: Atomic Habits, reviewed\n\nTranscript:\n[00:00] Atomic Habits argues small changes compound into big results.\n[00:25] The core idea: focus on systems, not goals.\n[00:50] Build habits by making them obvious, attractive, easy, and satisfying.\n[01:20] Habit stacking attaches a new habit to an existing routine.\n[01:45] Critics say the ideas aren't new, just well packaged.\n[02:05] Still, it's a practical, readable starting point.",
+  "golden": "A review of Atomic Habits, whose thesis is that small changes compound and that you should focus on systems over goals [00:25]. It summarizes the four-law habit loop and habit stacking [01:20], notes critics find the ideas repackaged rather than novel, but calls it a practical read.",
+  "approved": false,
+  "metadata": {
+    "domain": "book-review",
+    "length_band": "medium",
+    "source": "synthetic"
+  }
+}

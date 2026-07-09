@@ -1,0 +1,17 @@
+{
+  "id": "ingredients",
+  "input": "Ingredients: flour, sugar, eggs, butter.",
+  "golden": {
+    "ingredients": [
+      "flour",
+      "sugar",
+      "eggs",
+      "butter"
+    ]
+  },
+  "metadata": {
+    "schema": {
+      "ingredients": "array"
+    }
+  }
+}

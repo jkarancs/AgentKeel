@@ -45,6 +45,42 @@ _MIGRATIONS: dict[int, str] = {
     );
     CREATE INDEX idx_calls_ts ON calls (ts);
     """,
+    2: """
+    -- Eval harness (P4). One row per sweep, one per scored (suite, task, model, sample) cell.
+    -- Model calls the sweep makes still land in `calls` (via the metered client), so eval spend
+    -- shows up in `agentkeel costs`; these tables add the scored-cell layer on top.
+    CREATE TABLE eval_runs (
+        run_id            TEXT PRIMARY KEY,
+        ts                TEXT    NOT NULL,           -- ISO 8601, UTC
+        suites            TEXT    NOT NULL,           -- JSON list of suite names
+        models            TEXT    NOT NULL,           -- JSON list of contestant model ids
+        samples_per_task  INTEGER NOT NULL,
+        dry_run           INTEGER NOT NULL DEFAULT 0,
+        note              TEXT
+    );
+    CREATE TABLE eval_results (
+        id                INTEGER PRIMARY KEY AUTOINCREMENT,
+        run_id            TEXT    NOT NULL,
+        ts                TEXT    NOT NULL,
+        suite             TEXT    NOT NULL,
+        task_id           TEXT    NOT NULL,
+        model             TEXT    NOT NULL,           -- contestant
+        sample            INTEGER NOT NULL DEFAULT 0,
+        output            TEXT,                        -- the contestant's raw output
+        score             REAL,                        -- 0..1 quality for this cell
+        scores_json       TEXT,                        -- per-dimension / metric breakdown (JSON)
+        passed            INTEGER,                     -- 0 | 1 | NULL
+        prompt_tokens     INTEGER,
+        completion_tokens INTEGER,
+        cost_usd          REAL,
+        latency_ms        REAL,
+        status            TEXT    NOT NULL,            -- ok | error | skipped
+        error             TEXT,
+        judge_model       TEXT                         -- judge that scored this cell, if any
+    );
+    CREATE UNIQUE INDEX idx_eval_cell ON eval_results (run_id, suite, task_id, model, sample);
+    CREATE INDEX idx_eval_run ON eval_results (run_id);
+    """,
 }
 SCHEMA_VERSION = max(_MIGRATIONS)
 
@@ -61,9 +97,7 @@ class Meter:
 
     def __init__(self, db_path: str | Path | None = None) -> None:
         self.db_path = Path(db_path) if db_path is not None else agentkeel_home() / "telemetry.db"
-        self.db_path.parent.mkdir(parents=True, exist_ok=True)
-        with self._connect() as conn:
-            self._migrate(conn)
+        ensure_schema(self.db_path)
 
     # -- recording -------------------------------------------------------------
 
@@ -164,8 +198,17 @@ class Meter:
     def _connect(self) -> sqlite3.Connection:
         return sqlite3.connect(self.db_path)
 
-    @staticmethod
-    def _migrate(conn: sqlite3.Connection) -> None:
+
+def ensure_schema(db_path: str | Path) -> None:
+    """Create the DB (and parent dir) if absent and apply any pending migrations.
+
+    Shared by :class:`Meter` and the eval store so the single ``user_version`` migration
+    chain — ``calls`` plus the P4 eval tables — is applied from one place, whichever opens
+    the DB first.
+    """
+    path = Path(db_path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with sqlite3.connect(path) as conn:
         current = conn.execute("PRAGMA user_version").fetchone()[0]
         for version in sorted(_MIGRATIONS):
             if version > current:

@@ -1,0 +1,11 @@
+{
+  "id": "science-black-holes",
+  "input": "Video: Black holes in five minutes\n\nTranscript:\n[00:00] A black hole is a region where gravity is so strong nothing escapes.\n[00:22] It forms when a massive star collapses at the end of its life.\n[00:45] The event horizon is the point of no return.\n[01:10] Time appears to slow near the horizon from an outside view.\n[01:35] At the center theory predicts a singularity of infinite density.\n[02:00] We imaged one in 2019 by combining radio telescopes worldwide.",
+  "golden": "A brief tour of black holes: regions whose gravity lets nothing escape, formed when a massive star collapses [00:22]. It covers the event horizon as the point of no return, apparent time dilation nearby, the predicted central singularity, and the 2019 image made by linking radio telescopes worldwide [02:00].",
+  "approved": false,
+  "metadata": {
+    "domain": "science",
+    "length_band": "medium",
+    "source": "synthetic"
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "id": "distinct-memhub-cpp",
+  "input": "Judge whether project-memoryhub and skill-cpp are duplicates.",
+  "golden": "distinct",
+  "metadata": {
+    "left": {
+      "id": "project-memoryhub",
+      "type": "project",
+      "title": "MemoryHub",
+      "description": "A markdown memory engine served to agents over MCP.",
+      "tags": [
+        "python",
+        "memory",
+        "llm"
+      ],
+      "body": "MemoryHub: a reusable engine over a markdown memory store with typed frontmatter, a hub CLI, and an MCP server exposing guarded tools to agents."
+    },
+    "right": {
+      "id": "skill-cpp",
+      "type": "skill",
+      "title": "C++ systems programming",
+      "description": "Systems programming in C++: performance and memory.",
+      "tags": [
+        "cpp",
+        "programming",
+        "performance"
+      ],
+      "body": "Systems-level C++: manual memory management, RAII, templates, and performance tuning for latency-sensitive code."
+    }
+  }
+}

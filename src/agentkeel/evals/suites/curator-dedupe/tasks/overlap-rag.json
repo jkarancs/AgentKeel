@@ -1,0 +1,31 @@
+{
+  "id": "overlap-rag",
+  "input": "Judge whether skill-rag-systems and skill-vector-search are duplicates.",
+  "golden": "overlapping",
+  "metadata": {
+    "left": {
+      "id": "skill-rag-systems",
+      "type": "skill",
+      "title": "RAG pipelines",
+      "description": "Retrieval-augmented generation pipelines over vector stores.",
+      "tags": [
+        "rag",
+        "ml",
+        "llm"
+      ],
+      "body": "Building retrieval-augmented generation systems: chunking, embedding, retrieval from a vector store, and grounding an LLM's answers in sources."
+    },
+    "right": {
+      "id": "skill-vector-search",
+      "type": "skill",
+      "title": "Vector search",
+      "description": "Semantic search with embeddings and vector databases.",
+      "tags": [
+        "vector-search",
+        "ml",
+        "embeddings"
+      ],
+      "body": "Semantic search using embeddings and vector databases (approximate nearest neighbour indexes), the retrieval layer under a RAG pipeline."
+    }
+  }
+}

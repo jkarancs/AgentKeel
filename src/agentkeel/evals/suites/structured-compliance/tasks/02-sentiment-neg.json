@@ -1,0 +1,12 @@
+{
+  "id": "sentiment-neg",
+  "input": "Honestly the update broke my whole workflow and support ignored me for a week.",
+  "golden": {
+    "sentiment": "negative"
+  },
+  "metadata": {
+    "schema": {
+      "sentiment": "string"
+    }
+  }
+}

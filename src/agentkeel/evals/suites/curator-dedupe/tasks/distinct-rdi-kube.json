@@ -1,0 +1,30 @@
+{
+  "id": "distinct-rdi-kube",
+  "input": "Judge whether experience-rdi-senior and skill-kubernetes are duplicates.",
+  "golden": "distinct",
+  "metadata": {
+    "left": {
+      "id": "experience-rdi-senior",
+      "type": "experience",
+      "title": "Senior engineer, R&D",
+      "description": "Senior engineer building agentic AI systems in R&D.",
+      "tags": [
+        "ai-engineering",
+        "leadership"
+      ],
+      "body": "Led design of agentic tooling and knowledge systems across many repositories, mentoring engineers on AI-assisted workflows."
+    },
+    "right": {
+      "id": "skill-kubernetes",
+      "type": "skill",
+      "title": "Kubernetes",
+      "description": "Deploying and operating services on Kubernetes clusters.",
+      "tags": [
+        "kubernetes",
+        "devops",
+        "containers"
+      ],
+      "body": "Running production services on Kubernetes: deployments, services, ingress, config maps, rolling updates and horizontal scaling."
+    }
+  }
+}

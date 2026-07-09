@@ -1,0 +1,18 @@
+{
+  "id": "webinar",
+  "input": "Webinar 'Scaling LLMs' by Dr. Chen on 2026-09-01 at 10:00 UTC, runs 60 minutes.",
+  "golden": {
+    "title": "Scaling LLMs",
+    "speaker": "Dr. Chen",
+    "date": "2026-09-01",
+    "duration_min": 60
+  },
+  "metadata": {
+    "schema": {
+      "title": "string",
+      "speaker": "string",
+      "date": "string",
+      "duration_min": "integer"
+    }
+  }
+}

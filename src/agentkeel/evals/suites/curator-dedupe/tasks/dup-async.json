@@ -1,0 +1,31 @@
+{
+  "id": "dup-async",
+  "input": "Judge whether skill-async-python and skill-asyncio are duplicates.",
+  "golden": "duplicate",
+  "metadata": {
+    "left": {
+      "id": "skill-async-python",
+      "type": "skill",
+      "title": "Async Python",
+      "description": "Async Python with asyncio: coroutines and the event loop.",
+      "tags": [
+        "python",
+        "async",
+        "concurrency"
+      ],
+      "body": "Writing concurrent Python with asyncio: coroutines, tasks, the event loop, async/await, and structured concurrency with task groups."
+    },
+    "right": {
+      "id": "skill-asyncio",
+      "type": "skill",
+      "title": "Asyncio concurrency",
+      "description": "Concurrent Python using asyncio: coroutines and the event loop.",
+      "tags": [
+        "python",
+        "asyncio",
+        "concurrency"
+      ],
+      "body": "Concurrency in Python via asyncio — the event loop, coroutines and await, gathering tasks, and avoiding blocking calls."
+    }
+  }
+}

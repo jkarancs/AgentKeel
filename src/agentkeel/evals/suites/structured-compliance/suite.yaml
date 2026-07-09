@@ -1,0 +1,22 @@
+name: structured-compliance
+description: >
+  Extraction and classification tasks scored on schema-valid-JSON rate and field accuracy —
+  the per-model tool-readiness canary. No judge; fully deterministic and offline-scorable.
+scoring: structured
+system_prompt: >
+  You are a precise information-extraction engine. Read the user's text and output ONLY a single
+  JSON object containing exactly the requested fields — no prose, no markdown fences, no extra
+  keys. Use the exact field names and types given. If a value is genuinely absent from the text,
+  use an empty string (or 0 for a number, false for a boolean, [] for an array).
+prompt_template: |
+  Extract the following fields as one JSON object with exactly these keys and JSON types:
+  {schema}
+
+  Text:
+  {input}
+
+  Respond with only the JSON object.
+generation:
+  temperature: 0.0
+  max_tokens: 512
+  est_output_tokens: 90

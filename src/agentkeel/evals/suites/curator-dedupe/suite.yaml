@@ -1,0 +1,13 @@
+name: curator-dedupe
+description: >
+  Duplicate-relation classification over memory-store pairs, scored deterministically into
+  precision/recall/F1 on the 'duplicate' class. Reuses the P3 curator's DuplicateVerdict schema
+  and prompt, so this suite doubles as a regression gate on the curator itself.
+scoring: dedupe
+generation:
+  temperature: 0.0
+  max_tokens: 1024
+  est_output_tokens: 160
+# No system_prompt / prompt_template / judge: dedupe tasks are driven through the curator's own
+# _dup_messages() + DuplicateVerdict schema (see agentkeel.evals.generation). Each task carries the
+# two memory dicts in metadata.left / metadata.right and the gold relation in `golden`.

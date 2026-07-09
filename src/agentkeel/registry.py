@@ -41,6 +41,10 @@ class ModelEntry(BaseModel):
     usd_per_mtok_out: float | None = None
     capabilities: list[str] = []  # subset of: tools, json, streaming
     tier: Tier | None = None
+    #: Self-hosted seam (P7/P9): when set, the eval runner routes this model's calls to a client
+    #: at this endpoint (with ``provider`` for its key/env) instead of the default OpenRouter one.
+    base_url: str | None = None
+    provider: str | None = None
 
     def supports(self, capability: str) -> bool:
         return capability in self.capabilities

@@ -1,0 +1,18 @@
+{
+  "id": "invoice",
+  "input": "Invoice #INV-4471 from Acme Corp, dated 2026-03-15. Total due: $1,240.50.",
+  "golden": {
+    "vendor": "Acme Corp",
+    "invoice_number": "INV-4471",
+    "date": "2026-03-15",
+    "total": 1240.5
+  },
+  "metadata": {
+    "schema": {
+      "vendor": "string",
+      "invoice_number": "string",
+      "date": "string",
+      "total": "number"
+    }
+  }
+}

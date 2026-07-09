@@ -1,0 +1,21 @@
+{
+  "id": "meeting",
+  "input": "The sync moved to Thursday at 3pm in Room 204 with Priya and Marco.",
+  "golden": {
+    "day": "Thursday",
+    "time": "3pm",
+    "location": "Room 204",
+    "attendees": [
+      "Priya",
+      "Marco"
+    ]
+  },
+  "metadata": {
+    "schema": {
+      "day": "string",
+      "time": "string",
+      "location": "string",
+      "attendees": "array"
+    }
+  }
+}

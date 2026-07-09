@@ -1,0 +1,11 @@
+{
+  "id": "coding-git-rebase",
+  "input": "Video: Git rebase without fear\n\nTranscript:\n[00:00] Rebase rewrites your branch's history onto a new base.\n[00:20] Unlike merge, it produces a linear history with no merge commits.\n[00:45] Use interactive rebase to squash, reorder, or edit commits.\n[01:10] Never rebase a branch others have already pulled - it rewrites shared history.\n[01:35] If you hit conflicts, resolve them and run rebase continue.\n[02:00] When in doubt, branch first so you can always get back.",
+  "golden": "A primer on git rebase: it replays your branch onto a new base for a linear history without merge commits [00:20], and interactive rebase can squash or reorder commits. The key caution is never to rebase shared history others have pulled [01:10]; resolve conflicts and continue, and branch first when unsure.",
+  "approved": false,
+  "metadata": {
+    "domain": "coding-tutorial",
+    "length_band": "medium",
+    "source": "synthetic"
+  }
+}

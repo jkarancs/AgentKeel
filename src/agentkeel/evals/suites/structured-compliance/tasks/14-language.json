@@ -1,0 +1,12 @@
+{
+  "id": "language",
+  "input": "Bonjour, comment allez-vous aujourd'hui?",
+  "golden": {
+    "language": "French"
+  },
+  "metadata": {
+    "schema": {
+      "language": "string"
+    }
+  }
+}

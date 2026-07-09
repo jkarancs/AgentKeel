@@ -1,0 +1,30 @@
+{
+  "id": "distinct-tests-kube",
+  "input": "Judge whether preference-tests-first and skill-kubernetes are duplicates.",
+  "golden": "distinct",
+  "metadata": {
+    "left": {
+      "id": "preference-tests-first",
+      "type": "preference",
+      "title": "Thorough tests before shipping",
+      "description": "Prefer thorough automated tests before shipping a change.",
+      "tags": [
+        "testing",
+        "quality"
+      ],
+      "body": "I prefer to land a change only behind thorough automated tests; a green suite is the bar for done."
+    },
+    "right": {
+      "id": "skill-kubernetes",
+      "type": "skill",
+      "title": "Kubernetes",
+      "description": "Deploying and operating services on Kubernetes clusters.",
+      "tags": [
+        "kubernetes",
+        "devops",
+        "containers"
+      ],
+      "body": "Running production services on Kubernetes: deployments, services, ingress, config maps, rolling updates and horizontal scaling."
+    }
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "id": "distinct-cpp-k8s",
+  "input": "Judge whether skill-cpp and skill-k8s are duplicates.",
+  "golden": "distinct",
+  "metadata": {
+    "left": {
+      "id": "skill-cpp",
+      "type": "skill",
+      "title": "C++ systems programming",
+      "description": "Systems programming in C++: performance and memory.",
+      "tags": [
+        "cpp",
+        "programming",
+        "performance"
+      ],
+      "body": "Systems-level C++: manual memory management, RAII, templates, and performance tuning for latency-sensitive code."
+    },
+    "right": {
+      "id": "skill-k8s",
+      "type": "skill",
+      "title": "Container orchestration with k8s",
+      "description": "Container orchestration with k8s: deployments, services, scaling.",
+      "tags": [
+        "k8s",
+        "devops",
+        "orchestration"
+      ],
+      "body": "Orchestrating containers with k8s: authoring deployments and services, autoscaling, and rolling out updates to a cluster."
+    }
+  }
+}

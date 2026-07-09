@@ -21,6 +21,16 @@ from agentkeel.agents.memory_curator import (
 )
 from agentkeel.client import Client
 from agentkeel.errors import ProviderError
+from agentkeel.evals import (
+    EvalStore,
+    SuiteError,
+    build_report,
+    estimate_sweep,
+    load_all,
+    sweep,
+)
+from agentkeel.evals.calibration import judge_human_agreement
+from agentkeel.evals.suite import Suite
 from agentkeel.mcp_client import MCPError, MCPToolset
 from agentkeel.registry import TIERS, Registry
 from agentkeel.telemetry import Meter
@@ -39,8 +49,12 @@ keys_app = typer.Typer(help="Provider API keys (OS keyring, env-var fallback).",
                        no_args_is_help=True)
 models_app = typer.Typer(help="Model registry: curated tiers over the /models catalog.",
                          no_args_is_help=True)
+evals_app = typer.Typer(
+    help="Task suites, model sweeps, and the price/performance matrix.", no_args_is_help=True
+)
 app.add_typer(keys_app, name="keys")
 app.add_typer(models_app, name="models")
+app.add_typer(evals_app, name="evals")
 
 
 @keys_app.command("set")
@@ -230,6 +244,251 @@ def run_agent(
 
     _print_curation_result(result)
     _maybe_print_dedupe_pr(store, result)
+
+
+# -- evals ---------------------------------------------------------------------------------
+
+
+@evals_app.command("list")
+def evals_list() -> None:
+    """List the discoverable eval suites (scoring type, task count, goldens awaiting review)."""
+    suites = _load_suites("all")
+    if not suites:
+        _fail("no suites found — set AGENTKEEL_SUITES_DIR or check the packaged suites/ dir")
+    _print_table(
+        ["suite", "scoring", "tasks", "unapproved", "judge dims"],
+        [
+            [
+                suite.name,
+                suite.scoring,
+                str(len(suite.tasks)),
+                str(len(suite.unapproved)) if suite.unapproved else "-",
+                ", ".join(suite.judge.dimensions) if suite.judge else "-",
+            ]
+            for suite in suites
+        ],
+    )
+    for suite in suites:
+        if suite.unapproved:
+            typer.echo(
+                f"  warning: {suite.name}: {len(suite.unapproved)} golden(s) awaiting human "
+                "review before the numbers are trustworthy"
+            )
+
+
+@evals_app.command("estimate")
+def evals_estimate(
+    suite: str = typer.Option("all", "--suite", help="'all', or comma-separated suite names."),
+    models: str = typer.Option(..., "--models", help="Comma-separated model ids to project."),
+    samples: int = typer.Option(1, "--samples", help="Samples per task."),
+) -> None:
+    """Project sweep cost from token estimates — the number a human approves before spending."""
+    suites = _load_suites(suite)
+    model_ids = _parse_models(models)
+    estimate = estimate_sweep(suites, model_ids, Registry(), samples_per_task=samples)
+    _print_table(
+        ["model", "cells", "prompt tok", "compl tok", "gen $", "judge $", "total $"],
+        [
+            [
+                row.model,
+                _fmt_int(row.cells),
+                _fmt_int(row.prompt_tokens),
+                _fmt_int(row.completion_tokens),
+                _fmt_cost(row.generation_cost_usd),
+                _fmt_cost(row.judge_cost_usd) if row.judge_cost_usd else "-",
+                _fmt_cost(row.total_cost_usd) if row.priced else "?",
+            ]
+            for row in estimate.per_model
+        ],
+    )
+    typer.echo(
+        f"\nprojected total: ${estimate.total_cost_usd:.4f} over {estimate.total_cells} cells "
+        f"({samples} sample(s)/task)"
+    )
+    if estimate.unpriced_models:
+        typer.echo(
+            "  warning: no registry price for: "
+            + ", ".join(estimate.unpriced_models)
+            + " — run `agentkeel models refresh` (their cost is excluded from the total)"
+        )
+    if estimate.unpriced_judges:
+        typer.echo(
+            "  warning: no registry price for judge(s): " + ", ".join(estimate.unpriced_judges)
+        )
+
+
+@evals_app.command("run")
+def evals_run(
+    suite: str = typer.Option("all", "--suite", help="'all', or comma-separated suite names."),
+    models: str | None = typer.Option(
+        None, "--models", help="Comma-separated model ids (required unless --dry-run)."
+    ),
+    samples: int = typer.Option(1, "--samples", help="Samples per task."),
+    dry_run: bool = typer.Option(
+        False, "--dry-run", help="Validate the pipeline: 2 cheap models x 3 tasks/suite."
+    ),
+    resume: str | None = typer.Option(
+        None, "--resume", help="Resume a run_id, skipping cells already scored."
+    ),
+    yes: bool = typer.Option(False, "--yes", help="Skip the paid-sweep confirmation prompt."),
+) -> None:
+    """Sweep models over suites (generate, score, persist). Prints projected cost first."""
+    suites = _load_suites(suite)
+    registry = Registry()
+    if dry_run:
+        model_ids = _parse_models(models) if models else _two_cheap_models(registry)
+        max_tasks: int | None = 3
+    else:
+        if not models:
+            _fail("--models is required for a real sweep (or use --dry-run)")
+        model_ids = _parse_models(models)
+        max_tasks = None
+
+    estimate = estimate_sweep(suites, model_ids, registry, samples_per_task=samples)
+    typer.echo(
+        f"sweep: {len(suites)} suite(s) x {len(model_ids)} model(s), "
+        f"projected ${estimate.total_cost_usd:.4f}"
+        + ("  (dry-run)" if dry_run else "")
+    )
+    if not dry_run and not yes:
+        typer.confirm("proceed with the paid sweep?", abort=True)
+
+    client = Client(registry=registry, meter=Meter())
+    store = EvalStore()
+    try:
+        summary = sweep(
+            suites,
+            model_ids,
+            client=client,
+            store=store,
+            registry=registry,
+            samples_per_task=samples,
+            run_id=resume,
+            dry_run=dry_run,
+            max_tasks_per_suite=max_tasks,
+            progress=lambda message: typer.echo(f"  {message}"),
+        )
+    except ProviderError as exc:
+        _fail(str(exc))
+    typer.echo(
+        f"\nrun {summary.run_id}: {summary.scored} scored, "
+        f"{summary.skipped_existing} already done, "
+        f"{summary.skipped_self_judge} skipped (self-judge), {summary.errored} errored"
+    )
+    typer.echo(f"next: agentkeel evals report --run-id {summary.run_id}")
+
+
+@evals_app.command("report")
+def evals_report(
+    run_id: str | None = typer.Option(None, "--run-id", help="Defaults to the latest run."),
+    out: Path = typer.Option(
+        Path("eval-report"), "--out", help="Directory for report.md + chart PNGs."
+    ),
+) -> None:
+    """Build the quality x cost x latency matrix + recommendation table for a run."""
+    store = EvalStore()
+    try:
+        output = build_report(store, run_id, out_dir=out)
+    except ValueError as exc:
+        _fail(str(exc))
+    typer.echo(f"wrote {output.markdown_path} ({len(output.chart_paths)} chart(s))")
+    typer.echo("\nRecommendation (which model should each agent job use?):")
+    rows = []
+    for suite_report in output.reports:
+        best = suite_report.best()
+        pick = suite_report.recommended()
+        if pick is None or best is None:
+            rows.append([suite_report.suite, "(no scored cells)", "-", "-", "-"])
+            continue
+        delta = (best.quality or 0.0) - (pick.quality or 0.0)
+        per_1k = "-" if pick.cost_per_1k is None else f"${pick.cost_per_1k:.3f}"
+        quality = "-" if pick.quality is None else f"{pick.quality:.3f}"
+        rows.append([suite_report.suite, pick.model, quality, f"{delta:+.3f}", per_1k])
+    _print_table(["agent job", "recommended model", "quality", "delta", "$/1k tasks"], rows)
+
+
+@evals_app.command("calibrate")
+def evals_calibrate(
+    labels: Path = typer.Option(
+        ..., "--labels", help="JSON of human blind scores: {human:[{task_id,model,score}]}."
+    ),
+    run_id: str | None = typer.Option(None, "--run-id", help="Run to pull judge scores from."),
+    threshold: float = typer.Option(3.5, "--threshold", help="1-5 pass/fail cutoff for kappa."),
+) -> None:
+    """Report judge-human agreement (Cohen's kappa + Spearman rho). Gate the sweep on kappa>=0.4."""
+    if not labels.exists():
+        _fail(f"labels file not found: {labels}")
+    spec = json.loads(labels.read_text(encoding="utf-8"))
+    cutoff = float(spec.get("threshold", threshold))
+    judge_scores, human_scores, missing = _collect_calibration(EvalStore(), run_id, spec)
+    if not judge_scores:
+        _fail("no judge scores matched the human labels — check --run-id and task_id/model keys")
+    agreement = judge_human_agreement(judge_scores, human_scores, threshold=cutoff)
+    typer.echo(f"paired outputs : {agreement.n}" + (f"  ({missing} unmatched)" if missing else ""))
+    typer.echo(f"pass threshold : score >= {cutoff:g} (of 5)")
+    typer.echo(f"raw agreement  : {agreement.raw_agreement:.0%}")
+    typer.echo(f"Cohen's kappa  : {agreement.kappa:.3f}")
+    typer.echo(f"Spearman rho   : {agreement.spearman:.3f}")
+    typer.echo(
+        "confusion      : both-pass "
+        f"{agreement.both_pass}, both-fail {agreement.both_fail}, "
+        f"judge-only-pass {agreement.judge_pass_human_fail}, "
+        f"human-only-pass {agreement.judge_fail_human_pass}"
+    )
+    verdict = "TRUST" if agreement.kappa >= 0.4 else "ITERATE THE RUBRIC"
+    decision = "yes" if agreement.kappa >= 0.4 else "no"
+    typer.echo(f"\nkappa >= 0.4? {decision} -> {verdict}")
+
+
+def _load_suites(suite: str) -> list[Suite]:
+    try:
+        names = (
+            None if suite.strip() == "all"
+            else [s.strip() for s in suite.split(",") if s.strip()]
+        )
+        return load_all(names=names)
+    except SuiteError as exc:
+        _fail(str(exc))
+
+
+def _parse_models(models: str | None) -> list[str]:
+    ids = [model.strip() for model in (models or "").split(",") if model.strip()]
+    if not ids:
+        _fail("no models given — pass --models model-a,model-b")
+    return ids
+
+
+def _two_cheap_models(registry: Registry) -> list[str]:
+    cheap = [entry.id for entry in registry.by_tier("cheap")]
+    if not cheap:
+        _fail("no cheap-tier models — run `agentkeel models refresh` or pass --models")
+    return cheap[:2]
+
+
+def _collect_calibration(
+    store: EvalStore, run_id: str | None, spec: dict
+) -> tuple[list[float], list[float], int]:
+    """Pair each human label with the judge's stored mean score for the same cell."""
+    run_id = run_id or store.latest_run_id()
+    results = store.results(run_id) if run_id else []
+    judge_mean = {
+        (row.suite, row.task_id, row.model): row.detail.get("mean")
+        for row in results
+        if row.status == "ok" and "dimensions" in row.detail
+    }
+    suite = spec.get("suite")
+    judge_scores: list[float] = []
+    human_scores: list[float] = []
+    missing = 0
+    for label in spec.get("human", []):
+        key = (label.get("suite", suite), label["task_id"], label["model"])
+        mean = judge_mean.get(key)
+        if mean is None:
+            missing += 1
+            continue
+        judge_scores.append(float(mean))
+        human_scores.append(float(label["score"]))
+    return judge_scores, human_scores, missing
 
 
 def _parse_passes(pass_: str | None) -> set[str] | None:

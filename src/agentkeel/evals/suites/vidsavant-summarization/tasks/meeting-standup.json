@@ -1,0 +1,11 @@
+{
+  "id": "meeting-standup",
+  "input": "Video: Engineering standup\n\nTranscript:\n[00:00] Quick standup - what did everyone finish yesterday?\n[00:10] Ana shipped the login rate-limiter and closed two bugs.\n[00:28] Ben is blocked on the payments API waiting for keys.\n[00:45] We agreed Ana will pair with Ben after lunch to unblock him.\n[01:00] Ship target for the release is still Friday.",
+  "golden": "An engineering standup: Ana shipped the login rate-limiter and closed two bugs [00:10], while Ben is blocked on the payments API awaiting keys. The team agreed Ana will pair with Ben after lunch [00:45], keeping the Friday release target.",
+  "approved": false,
+  "metadata": {
+    "domain": "business-meeting",
+    "length_band": "short",
+    "source": "synthetic"
+  }
+}

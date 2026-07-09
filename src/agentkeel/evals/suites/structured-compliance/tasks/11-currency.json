@@ -1,0 +1,16 @@
+{
+  "id": "currency",
+  "input": "The subscription costs 9.99 EUR per month.",
+  "golden": {
+    "amount": 9.99,
+    "currency": "EUR",
+    "period": "month"
+  },
+  "metadata": {
+    "schema": {
+      "amount": "number",
+      "currency": "string",
+      "period": "string"
+    }
+  }
+}

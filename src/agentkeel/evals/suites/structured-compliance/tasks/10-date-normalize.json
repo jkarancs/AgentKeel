@@ -1,0 +1,12 @@
+{
+  "id": "date-normalize",
+  "input": "The event is on July 4th, 2026.",
+  "golden": {
+    "date": "2026-07-04"
+  },
+  "metadata": {
+    "schema": {
+      "date": "string"
+    }
+  }
+}

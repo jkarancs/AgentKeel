@@ -10,8 +10,10 @@ requires-python = ">=3.12"
 dependencies = [
     "httpx>=0.28.1",
     "keyring>=25",
+    "matplotlib>=3.11.0",
     "mcp>=1.28.1",
     "pydantic>=2.7",
+    "pyyaml>=6.0.3",
     "tenacity>=9.1.4",
     "typer>=0.12",
 ]
@@ -39,6 +41,9 @@ testpaths = ["tests"]
 [tool.ruff]
 line-length = 100
 target-version = "py312"
+# Learning notebooks are teaching artifacts (inline imports, compact plotting cells) — not
+# production code, so don't hold them to the library's lint rules.
+extend-exclude = ["notebooks", "*.ipynb"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]

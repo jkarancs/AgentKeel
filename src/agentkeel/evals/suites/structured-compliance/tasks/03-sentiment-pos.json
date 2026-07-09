@@ -1,0 +1,12 @@
+{
+  "id": "sentiment-pos",
+  "input": "Hands down the best running shoes I've owned - unbelievably comfortable.",
+  "golden": {
+    "sentiment": "positive"
+  },
+  "metadata": {
+    "schema": {
+      "sentiment": "string"
+    }
+  }
+}

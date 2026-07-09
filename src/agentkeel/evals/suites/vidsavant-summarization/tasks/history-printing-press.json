@@ -1,0 +1,11 @@
+{
+  "id": "history-printing-press",
+  "input": "Video: How the printing press changed everything\n\nTranscript:\n[00:00] In the 1440s Gutenberg combined movable type with a wine press.\n[00:25] Before this, books were copied by hand, slow and expensive.\n[00:50] Suddenly a workshop could print hundreds of pages a day.\n[01:15] Literacy spread as books became affordable to more people.\n[01:40] It accelerated the Reformation by spreading pamphlets widely.\n[02:05] Standardized printing also helped fix spelling and grammar.",
+  "golden": "How Gutenberg's 1440s movable-type press, adapted from a wine press [00:00], replaced slow hand-copying and let workshops print hundreds of pages a day. Cheaper books spread literacy, accelerated the Reformation through pamphlets [01:40], and helped standardize spelling.",
+  "approved": false,
+  "metadata": {
+    "domain": "history",
+    "length_band": "medium",
+    "source": "synthetic"
+  }
+}

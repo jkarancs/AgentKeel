@@ -1,0 +1,14 @@
+{
+  "id": "stock",
+  "input": "This item is currently out of stock; 0 units are available.",
+  "golden": {
+    "in_stock": false,
+    "quantity": 0
+  },
+  "metadata": {
+    "schema": {
+      "in_stock": "boolean",
+      "quantity": "integer"
+    }
+  }
+}

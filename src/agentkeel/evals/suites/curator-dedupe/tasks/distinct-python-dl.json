@@ -1,0 +1,29 @@
+{
+  "id": "distinct-python-dl",
+  "input": "Judge whether skill-python and skill-deep-learning are duplicates.",
+  "golden": "distinct",
+  "metadata": {
+    "left": {
+      "id": "skill-python",
+      "type": "skill",
+      "title": "Python programming",
+      "description": "General Python programming: idioms, typing, and packaging.",
+      "tags": [
+        "python",
+        "programming"
+      ],
+      "body": "Idiomatic Python: type hints, dataclasses, packaging with pyproject, and the standard library."
+    },
+    "right": {
+      "id": "skill-deep-learning",
+      "type": "skill",
+      "title": "Deep learning",
+      "description": "Deep neural networks: architectures and training.",
+      "tags": [
+        "machine-learning",
+        "neural-networks"
+      ],
+      "body": "Deep neural networks: feed-forward, convolutional and transformer architectures, backpropagation, and training at scale."
+    }
+  }
+}

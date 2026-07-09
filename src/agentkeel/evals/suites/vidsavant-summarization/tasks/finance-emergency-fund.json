@@ -1,0 +1,11 @@
+{
+  "id": "finance-emergency-fund",
+  "input": "Video: Why you need an emergency fund\n\nTranscript:\n[00:00] Before investing, build an emergency fund.\n[00:15] The rule of thumb is three to six months of expenses.\n[00:35] Keep it somewhere liquid, like a high-yield savings account.\n[00:55] It stops a surprise car repair from becoming credit-card debt.\n[01:15] Only once it's funded should you move on to investing.",
+  "golden": "The case for building an emergency fund before investing: keep three to six months of expenses [00:15] in a liquid high-yield savings account so an unexpected cost doesn't become credit-card debt [00:55], and invest only after it's funded.",
+  "approved": false,
+  "metadata": {
+    "domain": "personal-finance",
+    "length_band": "short",
+    "source": "synthetic"
+  }
+}

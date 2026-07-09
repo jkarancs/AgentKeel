@@ -1,0 +1,11 @@
+{
+  "id": "fitness-zone2",
+  "input": "Video: What is Zone 2 cardio?\n\nTranscript:\n[00:00] Zone 2 is low-intensity cardio you can sustain while talking.\n[00:20] It trains your aerobic base and fat metabolism.\n[00:42] Aim for a heart rate around 60 to 70 percent of your max.\n[01:05] Most people should do it for 30 to 60 minutes.\n[01:25] It's the boring pace that quietly builds endurance.",
+  "golden": "An explainer on Zone 2 cardio: low-intensity effort you can hold a conversation through, at roughly 60-70 percent of max heart rate [00:42], done for 30-60 minutes to build aerobic base and fat metabolism.",
+  "approved": false,
+  "metadata": {
+    "domain": "fitness",
+    "length_band": "short",
+    "source": "synthetic"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "id": "cooking-carbonara",
+  "input": "Video: A 5-minute pasta carbonara\n\nTranscript:\n[00:00] Today we're making a quick carbonara with just five ingredients.\n[00:12] Start by boiling salted water and dropping in the spaghetti.\n[00:30] While that cooks, whisk two egg yolks with grated pecorino.\n[00:48] Crisp the guanciale in a dry pan until the fat renders.\n[01:10] Toss the drained pasta with the guanciale off the heat.\n[01:25] Add the egg mixture slowly so it turns silky, not scrambled.\n[01:40] Finish with black pepper and serve immediately.",
+  "golden": "A quick five-ingredient carbonara: boil spaghetti in salted water, whisk egg yolks with pecorino, and crisp guanciale in a dry pan [00:48]. Toss the pasta with the guanciale off the heat, then stir in the eggs slowly so the sauce stays silky rather than scrambling [01:25], finishing with black pepper.",
+  "approved": false,
+  "metadata": {
+    "domain": "cooking",
+    "length_band": "short",
+    "source": "synthetic"
+  }
+}

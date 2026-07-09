@@ -1,0 +1,14 @@
+{
+  "id": "ticket",
+  "input": "URGENT: the production database is down and customers cannot check out.",
+  "golden": {
+    "priority": "high",
+    "is_urgent": true
+  },
+  "metadata": {
+    "schema": {
+      "priority": "string",
+      "is_urgent": "boolean"
+    }
+  }
+}

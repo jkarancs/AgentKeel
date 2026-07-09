@@ -1,0 +1,11 @@
+{
+  "id": "travel-kyoto",
+  "input": "Video: Two days in Kyoto\n\nTranscript:\n[00:00] With two days in Kyoto, prioritize a few districts.\n[00:18] Morning one: Fushimi Inari before the crowds arrive.\n[00:40] Afternoon: the Arashiyama bamboo grove and monkey park.\n[01:05] Day two: Gion for temples, tea houses, and geisha spotting.\n[01:30] Eat kaiseki once - it's a multi-course seasonal experience.",
+  "golden": "A two-day Kyoto itinerary: start at Fushimi Inari early to beat the crowds [00:18], spend the afternoon at the Arashiyama bamboo grove, then use day two for Gion's temples and tea houses [01:05], with one kaiseki meal recommended.",
+  "approved": false,
+  "metadata": {
+    "domain": "travel",
+    "length_band": "short",
+    "source": "synthetic"
+  }
+}

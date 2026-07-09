@@ -1,0 +1,31 @@
+{
+  "id": "dup-k8s",
+  "input": "Judge whether skill-kubernetes and skill-k8s are duplicates.",
+  "golden": "duplicate",
+  "metadata": {
+    "left": {
+      "id": "skill-kubernetes",
+      "type": "skill",
+      "title": "Kubernetes",
+      "description": "Deploying and operating services on Kubernetes clusters.",
+      "tags": [
+        "kubernetes",
+        "devops",
+        "containers"
+      ],
+      "body": "Running production services on Kubernetes: deployments, services, ingress, config maps, rolling updates and horizontal scaling."
+    },
+    "right": {
+      "id": "skill-k8s",
+      "type": "skill",
+      "title": "Container orchestration with k8s",
+      "description": "Container orchestration with k8s: deployments, services, scaling.",
+      "tags": [
+        "k8s",
+        "devops",
+        "orchestration"
+      ],
+      "body": "Orchestrating containers with k8s: authoring deployments and services, autoscaling, and rolling out updates to a cluster."
+    }
+  }
+}

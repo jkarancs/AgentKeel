@@ -1,0 +1,31 @@
+{
+  "id": "distinct-cpp-async",
+  "input": "Judge whether skill-cpp and skill-async-python are duplicates.",
+  "golden": "distinct",
+  "metadata": {
+    "left": {
+      "id": "skill-cpp",
+      "type": "skill",
+      "title": "C++ systems programming",
+      "description": "Systems programming in C++: performance and memory.",
+      "tags": [
+        "cpp",
+        "programming",
+        "performance"
+      ],
+      "body": "Systems-level C++: manual memory management, RAII, templates, and performance tuning for latency-sensitive code."
+    },
+    "right": {
+      "id": "skill-async-python",
+      "type": "skill",
+      "title": "Async Python",
+      "description": "Async Python with asyncio: coroutines and the event loop.",
+      "tags": [
+        "python",
+        "async",
+        "concurrency"
+      ],
+      "body": "Writing concurrent Python with asyncio: coroutines, tasks, the event loop, async/await, and structured concurrency with task groups."
+    }
+  }
+}

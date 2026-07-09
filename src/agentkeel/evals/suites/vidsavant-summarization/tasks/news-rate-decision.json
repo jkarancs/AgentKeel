@@ -1,0 +1,11 @@
+{
+  "id": "news-rate-decision",
+  "input": "Video: Central bank holds rates steady\n\nTranscript:\n[00:00] The central bank held interest rates steady today at 4.5 percent.\n[00:22] Policymakers cited cooling but still-elevated inflation.\n[00:45] The chair signaled at most one cut later this year.\n[01:08] Markets had priced in a hold, so stocks barely moved.\n[01:30] Bond yields ticked down slightly on the cautious tone.\n[01:52] The next decision comes in six weeks.",
+  "golden": "The central bank held rates at 4.5 percent, citing cooling but still-elevated inflation [00:22]. The chair signaled at most one cut this year; with a hold already priced in, stocks were flat and bond yields ticked down [01:30] ahead of the next decision in six weeks.",
+  "approved": false,
+  "metadata": {
+    "domain": "news",
+    "length_band": "medium",
+    "source": "synthetic"
+  }
+}

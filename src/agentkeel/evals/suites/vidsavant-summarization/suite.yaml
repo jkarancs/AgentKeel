@@ -1,0 +1,31 @@
+name: vidsavant-summarization
+description: >
+  Judge-scored summarization of video transcripts spanning length and domain. Goldens are
+  frontier-drafted and MUST be human-edited before the numbers are trusted (see tasks flagged
+  approved:false and rubric.md). Mirrors VidSavant's summarize job.
+scoring: judge
+system_prompt: >
+  You are an expert video analyst. You receive the timestamped transcript of a video and produce
+  a concise summary in GitHub-flavored Markdown. Ground every claim in the transcript and cite the
+  relevant timestamp in square brackets, e.g. [MM:SS]. Do not invent content that is not in the
+  transcript.
+prompt_template: |
+  Summarize the following video transcript. Cover the main points faithfully and concisely, with
+  timestamp citations.
+
+  {input}
+generation:
+  temperature: 0.0
+  max_tokens: 1024
+  est_output_tokens: 350
+judge:
+  dimensions:
+    - coverage
+    - faithfulness
+    - conciseness
+    - structure
+  # Empty models -> the runner falls back to the registry's mid tier (distinct families, so every
+  # contestant gets a cross-family judge). Pin an explicit pool here to freeze the judges.
+  models: []
+  rubric: rubric.md
+  reference_in_prompt: true
