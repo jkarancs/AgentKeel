@@ -238,6 +238,12 @@ class Client:
 
         On a validation failure the error is fed back to the model for exactly one
         repair attempt; a second failure raises :class:`StructuredOutputError`.
+
+        Truncated output (the model hit ``max_tokens``, ``finish_reason == "length"``) is a
+        distinct failure: the JSON is cut off mid-value, so replaying the *same* budget just
+        truncates again. That case is retried once with a larger budget instead of the repair
+        prompt, and — if it still overflows — surfaced as a truncation error, not a misleading
+        "invalid JSON".
         """
         response_format = {
             "type": "json_schema",
@@ -258,6 +264,10 @@ class Client:
         try:
             return _validate_structured(completion.text, output_type)
         except ValidationError as first_error:
+            if _is_truncated(completion):
+                return self._retry_with_larger_budget(
+                    conversation, model, max_tokens, temperature, response_format, output_type
+                )
             repair_conversation = [
                 *conversation,
                 Message(role="assistant", content=completion.text or ""),
@@ -279,6 +289,40 @@ class Client:
                     raw_text=retry.text,
                     last_error=second_error,
                 ) from second_error
+
+    def _retry_with_larger_budget[StructuredT: BaseModel](
+        self,
+        conversation: list[Message],
+        model: str,
+        max_tokens: int | None,
+        temperature: float | None,
+        response_format: dict[str, Any],
+        output_type: type[StructuredT],
+    ) -> StructuredT:
+        """Re-issue the original request with a bigger ``max_tokens`` after a truncated reply."""
+        grown = _grown_budget(max_tokens)
+        retry = self.complete(
+            conversation,
+            model=model,
+            max_tokens=grown,
+            temperature=temperature,
+            response_format=response_format,
+        )
+        try:
+            return _validate_structured(retry.text, output_type)
+        except ValidationError as error:
+            detail = (
+                f"still truncated at max_tokens={grown} (finish_reason=length) — the model needs "
+                "a larger budget for this schema"
+                if _is_truncated(retry)
+                else str(error)
+            )
+            raise StructuredOutputError(
+                f"{model} did not produce valid {output_type.__name__} JSON after growing the "
+                f"token budget to {grown}: {detail}",
+                raw_text=retry.text,
+                last_error=error,
+            ) from error
 
     # -- model catalog ---------------------------------------------------------------
 
@@ -442,6 +486,20 @@ class Client:
         if isinstance(error, str) and error:
             return error
         return response.text[:200] or "no error detail"
+
+
+def _is_truncated(completion: Completion) -> bool:
+    """Whether the completion was cut off by the token limit (OpenRouter normalizes Gemini's
+    ``MAX_TOKENS`` etc. to ``length``, but be lenient about the spelling)."""
+    return (completion.finish_reason or "").lower() in {"length", "max_tokens"}
+
+
+def _grown_budget(max_tokens: int | None) -> int:
+    """A larger ``max_tokens`` for a truncation retry: double it, but at least 4096 (enough for a
+    verdict object plus any reasoning tokens the model spends before the JSON)."""
+    if max_tokens is None:
+        return 4096
+    return min(max(max_tokens * 2, 4096), 16384)
 
 
 def _validate_structured[StructuredT: BaseModel](

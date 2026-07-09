@@ -1,0 +1,9 @@
+# Synthetic content repo for curator tests (own hub.toml).
+[hub]
+name = "curation-fixture"
+content_root = "./memory"
+profile = "personal"
+
+[write]
+allow_agent_writes = true
+require_confirmation = false

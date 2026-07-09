@@ -11,7 +11,9 @@ from agentkeel.errors import (
     ServerError,
     StructuredOutputError,
 )
+from agentkeel.mcp_client import MCPError, MCPToolset
 from agentkeel.registry import ModelEntry, Registry
+from agentkeel.runner import AgentRun, RunResult
 from agentkeel.telemetry import Meter
 from agentkeel.types import Completion, Message, ModelInfo, ToolCall
 
@@ -19,9 +21,12 @@ __version__ = "0.1.0"
 
 __all__ = [
     "DEFAULT_BASE_URL",
+    "AgentRun",
     "AuthError",
     "Client",
     "Completion",
+    "MCPError",
+    "MCPToolset",
     "Message",
     "Meter",
     "MissingKeyError",
@@ -31,6 +36,7 @@ __all__ = [
     "ProviderTimeoutError",
     "RateLimitError",
     "Registry",
+    "RunResult",
     "ServerError",
     "StructuredOutputError",
     "ToolCall",

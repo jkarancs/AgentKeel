@@ -1,9 +1,12 @@
 # CLAUDE.md — conventions for developer agents
 
 AgentKeel is a reusable Python library + CLI: OpenRouter chat client (retries, streaming,
-tool calls, structured outputs), model registry, and per-call cost telemetry (SQLite).
-It is phase P1 of the roadmap in `c:\Git\ai-roadmap-specs`; later phases (agent loop,
-evals, routing) build on it — keep the public API in `__init__.py` deliberate and small.
+tool calls, structured outputs), model registry, per-call cost telemetry (SQLite), and — from
+P3 — the **agent platform**: a synchronous MCP toolset (`mcp_client.py`), an `AgentRun` runner
+with an in-code tool allowlist + JSONL transcripts (`runner.py`), and agents under
+`agentkeel.agents` (the Memory Curator). It implements P1 & P3 of the roadmap in
+`c:\Git\ai-roadmap-specs`; later phases (evals, routing) build on it — keep the public API in
+`__init__.py` deliberate and small (the curator stays in `agentkeel.agents`, off the top level).
 
 ## Session workflow
 

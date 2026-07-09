@@ -1,0 +1,54 @@
+{
+  "_comment": "Expected findings for the curator. Machine-readable; P4 turns this into a scored suite.",
+  "duplicates": [
+    {
+      "pair": [
+        "skill-async-python",
+        "skill-asyncio"
+      ],
+      "relation": "duplicate"
+    },
+    {
+      "pair": [
+        "skill-kubernetes",
+        "skill-k8s"
+      ],
+      "relation": "duplicate"
+    },
+    {
+      "pair": [
+        "skill-rag-systems",
+        "skill-vector-search"
+      ],
+      "relation": "overlapping"
+    }
+  ],
+  "missing_links": [
+    [
+      "skill-rag-systems",
+      "skill-vector-search"
+    ],
+    [
+      "skill-ml-fundamentals",
+      "skill-deep-learning"
+    ],
+    [
+      "experience-rdi-senior",
+      "skill-agentic-kb"
+    ]
+  ],
+  "tag_drift": [
+    {
+      "canonical": "kubernetes",
+      "variants": [
+        "k8s"
+      ]
+    },
+    {
+      "canonical": "machine-learning",
+      "variants": [
+        "ml"
+      ]
+    }
+  ]
+}

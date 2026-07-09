@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import shutil
 import sqlite3
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -10,6 +12,8 @@ from keyring.backend import KeyringBackend
 from keyring.errors import PasswordDeleteError
 
 FIXTURES = Path(__file__).parent / "fixtures"
+FAKE_SERVER = FIXTURES / "fake_memoryhub_server.py"
+CURATION_STORE = FIXTURES / "curation_store"
 
 
 class InMemoryKeyring(KeyringBackend):
@@ -58,3 +62,22 @@ def read_calls(home: Path) -> list[dict[str, Any]]:
         conn.row_factory = sqlite3.Row
         rows = conn.execute("SELECT * FROM calls ORDER BY id").fetchall()
     return [dict(row) for row in rows]
+
+
+def fake_server_args() -> list[str]:
+    """Args to spawn the fake MemoryHub MCP server with the current interpreter."""
+    return [str(FAKE_SERVER)]
+
+
+@pytest.fixture
+def curation_store(tmp_path: Path) -> Path:
+    """A writable copy of the golden fixture store — so add_memory drafts don't dirty the repo."""
+    dest = tmp_path / "store"
+    shutil.copytree(CURATION_STORE, dest)
+    return dest
+
+
+@pytest.fixture
+def python_exe() -> str:
+    """The interpreter used to spawn the fake stdio server (has the mcp package in-venv)."""
+    return sys.executable

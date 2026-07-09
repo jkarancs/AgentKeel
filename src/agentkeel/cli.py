@@ -5,17 +5,30 @@ This is the only module that prints; the library itself only logs.
 
 from __future__ import annotations
 
+import json
 import re
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from typing import NoReturn
 
 import typer
 
 from agentkeel import keys
+from agentkeel.agents.memory_curator import (
+    PASS_NAMES,
+    MemoryCurator,
+    dedupe_precision_recall,
+)
 from agentkeel.client import Client
 from agentkeel.errors import ProviderError
+from agentkeel.mcp_client import MCPError, MCPToolset
 from agentkeel.registry import TIERS, Registry
 from agentkeel.telemetry import Meter
+
+#: Passes selectable with --pass, mapped to the curator's internal pass names.
+_PASS_ALIASES = {"dupes": "dupes", "links": "links", "tags": "tags"}
+#: Preferred cheap-tier model for agents; falls back to the first cheap entry.
+_PREFERRED_CHEAP = "google/gemini-2.5-flash-lite"
 
 app = typer.Typer(
     help="OpenRouter client with a model registry and per-call cost telemetry.",
@@ -152,6 +165,120 @@ def costs(
         )
     _print_table(
         [header, "calls", "prompt tok", "compl tok", "cost USD", "provider USD"], table
+    )
+
+
+@app.command("run")
+def run_agent(
+    agent: str = typer.Argument(..., help="Agent to run (currently: memory-curator)."),
+    store: Path = typer.Option(..., "--store", help="Path to the MemoryHub content repo."),
+    dry_run: bool = typer.Option(
+        False, "--dry-run", help="Report only — make no add_memory writes to the store."
+    ),
+    pass_: str | None = typer.Option(
+        None, "--pass", help=f"Run one pass only: {', '.join(PASS_NAMES)} (default: all)."
+    ),
+    model: str | None = typer.Option(
+        None, "--model", help="Override the model (default: a cheap-tier model)."
+    ),
+    server_cmd: str | None = typer.Option(
+        None, "--server-cmd", help="Advanced: MCP server executable (default: the store's `hub`)."
+    ),
+    server_arg: list[str] = typer.Option(
+        [], "--server-arg", help="Advanced: argument for --server-cmd (repeatable; default: mcp)."
+    ),
+) -> None:
+    """Run a platform agent over a memory store (spends on the model — approve first).
+
+    The memory curator finds near-duplicates, missing links, and tag drift, and emits its
+    suggestions as private drafts and a dated report — it never edits active memories.
+    """
+    if agent != "memory-curator":
+        _fail(f"unknown agent {agent!r} — the only agent in this phase is 'memory-curator'")
+    if not store.exists():
+        _fail(f"store path does not exist: {store}")
+    passes = _parse_passes(pass_)
+
+    registry = Registry()
+    client = Client(registry=registry, meter=Meter())
+    model_id = _cheap_model(registry, model)
+
+    try:
+        toolset = (
+            MCPToolset(server_cmd, list(server_arg) or ["mcp"], cwd=store)
+            if server_cmd
+            else MCPToolset.for_memoryhub(store)
+        )
+    except MCPError as exc:
+        _fail(str(exc))
+
+    typer.echo(
+        f"running {agent} over {store} with model {model_id}"
+        + (" (dry-run)" if dry_run else "")
+    )
+    typer.echo("starting the memory server (first run warms its search index; ~30–60s)…")
+    try:
+        with toolset as tools:
+            curator = MemoryCurator(
+                client, tools, model=model_id, store=str(store), dry_run=dry_run
+            )
+            result = curator.curate(passes)
+    except MCPError as exc:
+        _fail(str(exc))
+    except ProviderError as exc:
+        _fail(str(exc))
+
+    _print_curation_result(result)
+    _maybe_print_dedupe_pr(store, result)
+
+
+def _parse_passes(pass_: str | None) -> set[str] | None:
+    if pass_ is None:
+        return None
+    key = pass_.strip().lower()
+    if key not in _PASS_ALIASES:
+        _fail(f"unknown --pass {pass_!r} — expected one of: {', '.join(PASS_NAMES)}")
+    return {_PASS_ALIASES[key]}
+
+
+def _cheap_model(registry: Registry, override: str | None) -> str:
+    if override:
+        return override
+    cheap = registry.by_tier("cheap")
+    if not cheap:
+        _fail(
+            "no cheap-tier model in the registry — run `agentkeel models refresh` "
+            "or pass --model"
+        )
+    ids = [entry.id for entry in cheap]
+    return _PREFERRED_CHEAP if _PREFERRED_CHEAP in ids else ids[0]
+
+
+def _print_curation_result(result) -> None:  # noqa: ANN001 — CurationResult, avoid import cycle noise
+    typer.echo("")
+    for key, value in result.counts.items():
+        typer.echo(f"  {key.replace('_', ' '):18s}: {value}")
+    if result.drafts_created:
+        typer.echo("  drafts: " + ", ".join(result.drafts_created))
+    if result.report_path is not None:
+        typer.echo(f"\nreport: {result.report_path}")
+    typer.echo(f"transcript: run {result.run_id}")
+    if result.dry_run:
+        typer.echo("(dry-run: no drafts written)")
+
+
+def _maybe_print_dedupe_pr(store: Path, result) -> None:  # noqa: ANN001
+    labels_path = store / "labels.json"
+    if not labels_path.exists() or "dupes" not in result.passes:
+        return
+    try:
+        labels = json.loads(labels_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return
+    scores = dedupe_precision_recall(result.duplicates, labels)
+    typer.echo(
+        f"\ndedupe vs labels: precision {scores['precision']:.2f}, recall {scores['recall']:.2f} "
+        f"(tp={scores['tp']}, fp={scores['fp']}, fn={scores['fn']})"
     )
 
 

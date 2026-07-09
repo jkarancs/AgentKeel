@@ -22,13 +22,16 @@ class Verdict(BaseModel):
     summary: str
 
 
-def _chat_response(content: str) -> httpx.Response:
+def _chat_response(content: str, *, finish_reason: str = "stop") -> httpx.Response:
     return httpx.Response(
         200,
         json={
             "model": "test/model",
             "choices": [
-                {"message": {"role": "assistant", "content": content}, "finish_reason": "stop"}
+                {
+                    "message": {"role": "assistant", "content": content},
+                    "finish_reason": finish_reason,
+                }
             ],
             "usage": {"prompt_tokens": 10, "completion_tokens": 5},
         },
@@ -96,6 +99,46 @@ class TestCompleteStructured:
         assert repair_request["messages"][1]["content"] == '{"ok": true, "score": "high"}'
         assert "Validation error" in repair_request["messages"][2]["content"]
         assert repair_request["response_format"]["type"] == "json_schema"
+
+    @respx.mock
+    def test_truncated_output_is_retried_with_a_larger_budget(self) -> None:
+        # A reply cut off by max_tokens (finish_reason="length") is invalid JSON, but a repair
+        # prompt at the same budget would truncate again — so retry the ORIGINAL request (no
+        # repair turn) with a bigger max_tokens.
+        truncated = '{"ok": true, "score": 8, "summary": "the story so f'  # cut mid-string
+        route = respx.post(f"{BASE}/chat/completions").mock(
+            side_effect=[
+                _chat_response(truncated, finish_reason="length"),
+                _chat_response(VALID),
+            ]
+        )
+        verdict = make_client().complete_structured(
+            _messages(), model="test/model", output_type=Verdict, max_tokens=1500
+        )
+        assert verdict.summary == "fine"
+        assert route.call_count == 2
+        first = json.loads(route.calls[0].request.content)
+        retry = json.loads(route.calls[1].request.content)
+        assert first["max_tokens"] == 1500
+        assert retry["max_tokens"] > 1500  # grown, not the same budget
+        # It re-issues the original prompt, not a repair conversation.
+        assert [m["role"] for m in retry["messages"]] == ["user"]
+
+    @respx.mock
+    def test_still_truncated_raises_truncation_error(self) -> None:
+        cut = '{"ok": true, "score": 8, "summary": "cut off here'
+        route = respx.post(f"{BASE}/chat/completions").mock(
+            side_effect=[
+                _chat_response(cut, finish_reason="length"),
+                _chat_response(cut, finish_reason="length"),
+            ]
+        )
+        with pytest.raises(StructuredOutputError, match="truncated") as excinfo:
+            make_client().complete_structured(
+                _messages(), model="test/model", output_type=Verdict, max_tokens=1500
+            )
+        assert route.call_count == 2
+        assert excinfo.value.last_error is not None
 
     @respx.mock
     def test_second_failure_raises_typed_error(self) -> None:

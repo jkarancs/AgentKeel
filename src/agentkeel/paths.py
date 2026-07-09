@@ -18,3 +18,13 @@ def agentkeel_home() -> Path:
     if override:
         return Path(override)
     return Path.home() / ".agentkeel"
+
+
+def runs_dir() -> Path:
+    """Where agent run transcripts (`<run_id>.jsonl`) are written."""
+    return agentkeel_home() / "runs"
+
+
+def reports_dir() -> Path:
+    """Where agent-authored reports (e.g. curation-<date>.md) are written."""
+    return agentkeel_home() / "reports"
