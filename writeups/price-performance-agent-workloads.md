@@ -36,8 +36,42 @@ answers, with numbers: *which model should each agent job use, and what does it 
   Spearman ρ. Gate the sweep on **κ ≥ 0.4** — else iterate the rubric. _(That iteration is the
   skill.)_
 
-**Calibration result:** κ = `[FILL]`, ρ = `[FILL]` after `[N]` rubric iterations. Rubric changes
-that moved the needle: `[FILL — e.g. adding the anti-verbosity clause]`.
+**Calibration result:** κ = `[FILL deterministic suites]`. For **summarization**, calibration
+became the story — see the next section.
+
+## The judge was the bottleneck (the calibration story — blog centerpiece)
+
+Summarization is the one job scored by an LLM-as-judge, so before trusting its matrix we
+calibrated the judge. The result was a four-step investigation that is more interesting than any
+single number:
+
+1. **Short transcripts (6–8 lines).** Judge scored everything 5/5 (median 5.0); human blind-scores
+   gave **κ ≈ −0.2** — judge and human *uncorrelated*. Suspected the inputs were too easy.
+2. **Long/real transcripts (up to a 50-min, 13k-token keynote).** Barely moved the judge — median
+   still 5.0, faithfulness *never* docked. So the compression was the **judge**, not the inputs.
+3. **Strict deduction-based rubric** ("start at 5, −2 per hallucinated fact, −1 per omitted
+   section…"). Spread jumped (stdev 0.22 → 0.80; all four dimensions now engaged), but the judge
+   stayed systematically lenient vs the human (judge-scored-higher on 6/6 disagreements). κ = +0.12.
+4. **Took the human out entirely.** Two independent judges (mid-tier vs frontier GPT-5) agreed with
+   *each other* at only **ρ = +0.12** on absolute scores — proving absolute 1–5 scoring of
+   near-tied summaries is unreliable *regardless of who scores it*. The human was never the weak
+   link.
+
+**The fix: pairwise ("which summary is better, A or B?"), judged in both display orders to cancel
+position bias, aggregated to a Bradley–Terry ranking, run with two different-family judges as the
+trust signal.** Result:
+
+- Inter-judge **ranking agreement rose to ρ = 0.40** (from 0.12) — pairwise is ~3× more
+  reproducible than absolute scoring.
+- **90% non-contradiction** between judges; **20–23% position-bias flip rate** caught and
+  neutralized (absolute scoring never detected it).
+- Robust, human-free conclusion: **`xiaomi/mimo` is unanimously worst** (matches its empty outputs
+  + JSON errors + 5–6× latency); the top three are within noise, so **take the free competent one
+  (`nvidia/nemotron`)**.
+
+Takeaway for the post: *input difficulty wasn't the bottleneck — the judge was; rubric iteration
+fixed leniency's spread but not its bias; a "better" judge wasn't a more-agreeing one; and the
+right instrument for near-tied outputs is pairwise, not an absolute scale.*
 
 ## The matrix (results) (charts + tables)
 

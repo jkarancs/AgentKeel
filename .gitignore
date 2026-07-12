@@ -12,3 +12,8 @@ wheels/
 # Tooling caches
 .pytest_cache/
 .ruff_cache/
+
+# eval run artifacts (regenerated; may contain personal calibration scores)
+calibration/
+eval-report/
+dist/

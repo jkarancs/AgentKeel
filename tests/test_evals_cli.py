@@ -49,12 +49,12 @@ class TestList:
 class TestEstimate:
     def test_projects_cost_with_prices(self, isolated_home: Path) -> None:
         seed_cache(isolated_home, [
-            {"id": "google/gemini-2.5-flash-lite", "usd_per_mtok_in": 0.1, "usd_per_mtok_out": 0.4},
+            {"id": "deepseek/deepseek-v4-flash", "usd_per_mtok_in": 0.09, "usd_per_mtok_out": 0.18},
         ])
         result = CliRunner().invoke(
             app,
             ["evals", "estimate", "--suite", "structured-compliance",
-             "--models", "google/gemini-2.5-flash-lite"],
+             "--models", "deepseek/deepseek-v4-flash"],
         )
         assert result.exit_code == 0, result.output
         assert "projected total" in result.output

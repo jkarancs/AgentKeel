@@ -22,10 +22,10 @@ def refreshed_registry() -> Registry:
 
 class TestPricingNormalization:
     def test_per_token_prices_become_usd_per_mtok(self) -> None:
-        entry = refreshed_registry().get("google/gemini-2.5-flash-lite")
+        entry = refreshed_registry().get("deepseek/deepseek-v4-flash")
         assert entry is not None
-        assert entry.usd_per_mtok_in == pytest.approx(0.1)
-        assert entry.usd_per_mtok_out == pytest.approx(0.4)
+        assert entry.usd_per_mtok_in == pytest.approx(0.09)
+        assert entry.usd_per_mtok_out == pytest.approx(0.18)
         assert entry.context_window == 1048576
 
     def test_free_models_price_at_zero(self) -> None:
@@ -42,7 +42,7 @@ class TestPricingNormalization:
 
     def test_capabilities_derived_from_supported_parameters(self) -> None:
         registry = refreshed_registry()
-        rich = registry.get("google/gemini-2.5-flash-lite")
+        rich = registry.get("deepseek/deepseek-v4-flash")
         bare = registry.get("meta-llama/llama-3.3-70b-instruct:free")
         assert rich is not None and bare is not None
         assert rich.supports("tools") and rich.supports("json") and rich.supports("streaming")
@@ -52,14 +52,14 @@ class TestPricingNormalization:
 
 class TestCostMath:
     def test_cost_golden(self) -> None:
-        entry = refreshed_registry().get("google/gemini-2.5-flash-lite")
+        entry = refreshed_registry().get("deepseek/deepseek-v4-flash")
         assert entry is not None
-        # 1000 in @ $0.1/M + 500 out @ $0.4/M = 0.0001 + 0.0002
-        assert entry.cost_usd(1000, 500) == pytest.approx(0.0003)
+        # 1000 in @ $0.09/M + 500 out @ $0.18/M = 0.00009 + 0.00009
+        assert entry.cost_usd(1000, 500) == pytest.approx(0.00018)
 
     def test_cost_unknown_without_usage_or_prices(self) -> None:
         registry = refreshed_registry()
-        priced = registry.get("google/gemini-2.5-flash-lite")
+        priced = registry.get("deepseek/deepseek-v4-flash")
         unpriced = registry.get("mystery/no-pricing")
         assert priced is not None and unpriced is not None
         assert priced.cost_usd(None, 500) is None
@@ -68,13 +68,13 @@ class TestCostMath:
 
 class TestTomlOverlay:
     def test_tier_from_toml_overlays_cache_entry(self) -> None:
-        entry = refreshed_registry().get("google/gemini-2.5-flash-lite")
+        entry = refreshed_registry().get("deepseek/deepseek-v4-flash")
         assert entry is not None
         assert entry.tier == "cheap"
         assert entry.usd_per_mtok_in is not None  # cache fields survive the overlay
 
     def test_curated_model_absent_from_cache_still_listed(self) -> None:
-        entry = refreshed_registry().get("openai/gpt-5-mini")
+        entry = refreshed_registry().get("deepseek/deepseek-v4-pro")
         assert entry is not None
         assert entry.tier == "mid"
         assert entry.usd_per_mtok_in is None  # no cache data yet
@@ -82,7 +82,7 @@ class TestTomlOverlay:
     def test_by_tier_returns_only_curated(self) -> None:
         registry = refreshed_registry()
         cheap_ids = [entry.id for entry in registry.by_tier("cheap")]
-        assert "google/gemini-2.5-flash-lite" in cheap_ids
+        assert "deepseek/deepseek-v4-flash" in cheap_ids
         assert "mystery/no-pricing" not in cheap_ids
 
     def test_by_tier_rejects_unknown_tier(self) -> None:
@@ -113,7 +113,7 @@ class TestCache:
         )
         fresh = Registry()
         assert fresh.get("bogus") is None
-        assert fresh.get("openai/gpt-5-mini") is not None  # curated toml entries remain
+        assert fresh.get("deepseek/deepseek-v4-pro") is not None  # curated toml entries remain
 
     def test_empty_refresh_raises_and_leaves_cache(self) -> None:
         registry = refreshed_registry()
@@ -125,4 +125,4 @@ class TestCache:
         registry = Registry()
         assert registry.fetched_at is None
         assert registry.get("mystery/no-pricing") is None
-        assert registry.get("anthropic/claude-sonnet-4.5") is not None
+        assert registry.get("anthropic/claude-sonnet-5") is not None

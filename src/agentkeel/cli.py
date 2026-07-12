@@ -38,7 +38,7 @@ from agentkeel.telemetry import Meter
 #: Passes selectable with --pass, mapped to the curator's internal pass names.
 _PASS_ALIASES = {"dupes": "dupes", "links": "links", "tags": "tags"}
 #: Preferred cheap-tier model for agents; falls back to the first cheap entry.
-_PREFERRED_CHEAP = "google/gemini-2.5-flash-lite"
+_PREFERRED_CHEAP = "deepseek/deepseek-v4-flash"
 
 app = typer.Typer(
     help="OpenRouter client with a model registry and per-call cost telemetry.",
@@ -413,13 +413,16 @@ def evals_calibrate(
         ..., "--labels", help="JSON of human blind scores: {human:[{task_id,model,score}]}."
     ),
     run_id: str | None = typer.Option(None, "--run-id", help="Run to pull judge scores from."),
-    threshold: float = typer.Option(3.5, "--threshold", help="1-5 pass/fail cutoff for kappa."),
+    threshold: float | None = typer.Option(
+        None, "--threshold", help="1-5 pass/fail cutoff for kappa (overrides the labels file)."
+    ),
 ) -> None:
     """Report judge-human agreement (Cohen's kappa + Spearman rho). Gate the sweep on kappa>=0.4."""
     if not labels.exists():
         _fail(f"labels file not found: {labels}")
     spec = json.loads(labels.read_text(encoding="utf-8"))
-    cutoff = float(spec.get("threshold", threshold))
+    # An explicit --threshold wins; otherwise fall back to the labels file, then 3.5.
+    cutoff = float(threshold if threshold is not None else spec.get("threshold", 3.5))
     judge_scores, human_scores, missing = _collect_calibration(EvalStore(), run_id, spec)
     if not judge_scores:
         _fail("no judge scores matched the human labels — check --run-id and task_id/model keys")

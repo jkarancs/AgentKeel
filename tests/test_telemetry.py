@@ -23,7 +23,7 @@ BASE = "https://openrouter.ai/api/v1"
 
 MODELS_PAYLOAD = json.loads((FIXTURES / "models_response.json").read_text(encoding="utf-8"))
 
-PRICED_MODEL = "google/gemini-2.5-flash-lite"  # $0.1/M in, $0.4/M out in the fixture
+PRICED_MODEL = "deepseek/deepseek-v4-flash"  # $0.09/M in, $0.18/M out in the fixture
 
 CHAT_RESPONSE = {
     "model": PRICED_MODEL,
@@ -54,7 +54,7 @@ class TestCompleteRows:
         assert row["status"] == "ok"
         assert row["prompt_tokens"] == 1000
         assert row["completion_tokens"] == 500
-        assert row["cost_usd"] == pytest.approx(0.0003)  # 1000*0.1/M + 500*0.4/M
+        assert row["cost_usd"] == pytest.approx(0.00018)  # 1000*0.09/M + 500*0.18/M
         assert row["provider_cost_usd"] == pytest.approx(0.00031)
         assert row["latency_ms"] >= 0
         assert row["ttft_ms"] is None
@@ -123,7 +123,7 @@ class TestStreamRows:
         assert row["ttft_ms"] is not None
         assert row["ttft_ms"] <= row["latency_ms"]
         assert row["prompt_tokens"] == 1000
-        assert row["cost_usd"] == pytest.approx(0.0003)
+        assert row["cost_usd"] == pytest.approx(0.00018)
         assert row["provider_cost_usd"] == pytest.approx(0.00031)
 
     @respx.mock

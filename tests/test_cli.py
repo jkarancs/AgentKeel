@@ -53,7 +53,7 @@ class TestModels:
     def test_list_before_refresh_shows_curated_and_hints(self) -> None:
         result = runner.invoke(app, ["models", "list"])
         assert result.exit_code == 0
-        assert "anthropic/claude-sonnet-4.5" in result.output
+        assert "anthropic/claude-sonnet-5" in result.output
         assert "frontier" in result.output
         assert "models refresh" in result.output  # prices unknown hint
 
@@ -68,8 +68,8 @@ class TestModels:
 
         result = runner.invoke(app, ["models", "list", "--tier", "cheap"])
         assert result.exit_code == 0
-        assert "google/gemini-2.5-flash-lite" in result.output
-        assert "0.10" in result.output and "0.40" in result.output
+        assert "deepseek/deepseek-v4-flash" in result.output
+        assert "0.09" in result.output and "0.18" in result.output
         assert "openai/gpt-5 " not in result.output  # frontier model filtered out
 
     def test_list_all_includes_uncurated(self) -> None:

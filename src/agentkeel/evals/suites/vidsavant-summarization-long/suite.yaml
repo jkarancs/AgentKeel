@@ -1,0 +1,32 @@
+name: vidsavant-summarization-long
+description: >
+  Judge-scored summarization of LONG, information-dense transcripts (20-40 min: earnings calls,
+  technical deep-dives, lectures, real ingested videos). Long inputs create genuine quality
+  separation — dropped sections, misquoted facts, lost timestamps — that the short-transcript
+  suite could not surface (its judge scores compressed to 4-5, κ ≈ 0). Goldens are draft
+  (approved:false) until human review.
+scoring: judge
+system_prompt: >
+  You are an expert video analyst. You receive the timestamped transcript of a video and produce
+  a concise summary in GitHub-flavored Markdown. Cover the major points across the WHOLE video,
+  not just the opening. Ground every claim in the transcript and cite the relevant timestamp in
+  square brackets, e.g. [MM:SS]. Do not invent facts, figures, names, or conclusions that are not
+  in the transcript.
+prompt_template: |
+  Summarize the following video transcript. Capture the main points across the entire video
+  faithfully and concisely, with timestamp citations. Do not exceed ~250 words.
+
+  {input}
+generation:
+  temperature: 0.0
+  max_tokens: 1536
+  est_output_tokens: 450
+judge:
+  dimensions:
+    - coverage
+    - faithfulness
+    - conciseness
+    - structure
+  models: []
+  rubric: rubric.md
+  reference_in_prompt: true

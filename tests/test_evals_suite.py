@@ -28,13 +28,22 @@ def _write_suite(root: Path, name: str, config: str, tasks: list[dict], rubric: 
 
 
 class TestPackagedSuites:
-    def test_three_seed_suites_load(self) -> None:
+    def test_seed_suites_load(self) -> None:
         suites = {suite.name: suite for suite in load_all()}
-        assert set(suites) == {
+        assert {
             "curator-dedupe",
             "structured-compliance",
             "vidsavant-summarization",
-        }
+            "vidsavant-summarization-long",
+        } <= set(suites)
+
+    def test_long_suite_mixes_real_and_synthetic(self) -> None:
+        suite = next(s for s in load_all() if s.name == "vidsavant-summarization-long")
+        sources = {t.metadata.get("source") for t in suite.tasks}
+        assert sources == {"synthetic", "real"}
+        # real-video tasks carry no human reference; synthetic ones do (flagged for review)
+        assert any(t.golden is None and t.approved for t in suite.tasks)
+        assert any(t.golden and not t.approved for t in suite.tasks)
 
     def test_dedupe_tasks_carry_memory_dicts(self) -> None:
         suite = next(s for s in load_all() if s.name == "curator-dedupe")

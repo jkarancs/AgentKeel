@@ -1,10 +1,10 @@
 {
   "data": [
     {
-      "id": "google/gemini-2.5-flash-lite",
-      "name": "Google: Gemini 2.5 Flash Lite",
+      "id": "deepseek/deepseek-v4-flash",
+      "name": "DeepSeek: DeepSeek V4 Flash",
       "context_length": 1048576,
-      "pricing": {"prompt": "0.0000001", "completion": "0.0000004", "request": "0"},
+      "pricing": {"prompt": "0.00000009", "completion": "0.00000018", "request": "0"},
       "supported_parameters": ["tools", "tool_choice", "response_format", "structured_outputs", "temperature"]
     },
     {

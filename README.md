@@ -13,10 +13,10 @@ client = Client()  # key from OS keyring or OPENROUTER_API_KEY; telemetry on by 
 with client.meter.context(agent="demo", task="hello"):
     completion = client.complete(
         [Message(role="user", content="Say hi in five words.")],
-        model="google/gemini-2.5-flash-lite",
+        model="deepseek/deepseek-v4-flash",
     )
 print(completion.text)                      # every call lands in ~/.agentkeel/telemetry.db
-print(client.registry.get("google/gemini-2.5-flash-lite").tier)   # "cheap"
+print(client.registry.get("deepseek/deepseek-v4-flash").tier)   # "cheap"
 ```
 
 ## Setup
