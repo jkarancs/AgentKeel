@@ -1,0 +1,8 @@
+{
+    "id":  "m-04-rate-limiter",
+    "input":  "Create rate_limiter.py: TokenBucket(rate, capacity, clock) token bucket, starts full, continuous refill capped at capacity, allow(n) validation.",
+    "golden":  null,
+    "metadata":  {
+                     "band":  "M"
+                 }
+}

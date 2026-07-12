@@ -1,0 +1,8 @@
+{
+    "id":  "m-05-config-merge",
+    "input":  "Add deep_merge(base, override) (recursive, non-mutating) and expand(config, variables) for ${NAME}/${NAME:default} placeholders.",
+    "golden":  null,
+    "metadata":  {
+                     "band":  "M"
+                 }
+}

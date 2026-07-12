@@ -156,6 +156,24 @@ class TestScoringPaths:
         assert result.detail["dimensions"]["coverage"]["score"] == 4
 
 
+class TestExternalSuites:
+    @respx.mock
+    def test_external_suite_is_skipped_without_spend_or_cells(self, tmp_path: Path) -> None:
+        route = respx.post(f"{BASE}/chat/completions").mock(side_effect=responder)
+        store = EvalStore()
+        external = Suite(
+            name="bosun-coding", scoring="external",
+            tasks=[Task(id="s-01", input="fix it", metadata={"band": "S"})],
+        )
+        summary = sweep(
+            [external, structured_suite()], ["cheap/a"],
+            client=make_client(), store=store, registry=make_registry(tmp_path),
+        )
+        assert route.call_count == 2  # only the structured suite's two tasks
+        assert summary.scored == 2
+        assert all(r.suite == "structured" for r in store.results(summary.run_id))
+
+
 class TestGuardsAndResume:
     @respx.mock(assert_all_called=False)
     def test_self_judge_skip_spends_nothing(self, tmp_path: Path) -> None:

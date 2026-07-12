@@ -8,8 +8,9 @@ A suite is a directory::
         tasks/*.json    # one task per file: id, input, golden reference, metadata
 
 Everything is pydantic-validated on load so a malformed suite fails loudly at
-``agentkeel evals list`` time, never mid-sweep. Three scoring types, deliberately
-mixed so the harness exercises both deterministic and judge paths:
+``agentkeel evals list`` time, never mid-sweep. Four scoring types — three the sweep
+runner executes itself, deliberately mixed so the harness exercises both deterministic
+and judge paths, plus ``external`` for suites driven by their own harness:
 
 * ``dedupe`` — golden is a relation label (``duplicate``/``overlapping``/``distinct``);
   scored deterministically into precision/recall/F1. Reuses the P3 curator's
@@ -19,6 +20,10 @@ mixed so the harness exercises both deterministic and judge paths:
 * ``judge`` — golden is a reference answer; an LLM-as-judge scores 1–5 per rubric
   dimension. Goldens here start life ``approved: false`` (frontier-drafted, awaiting
   human edit) and must be reviewed before the numbers are trusted.
+* ``external`` — task definitions live here (so ``evals list``/reports see them and
+  results share ``eval_results``), but generation + scoring run in an external driver
+  (AgentBosun's ``bosun-coding`` golden set: sandboxed patch + hidden verifier tests).
+  The sweep runner and the cost estimator skip these suites.
 
 Placeholder substitution in ``prompt_template`` is a literal ``.replace`` of the
 tokens ``{input}``, ``{schema}``, ``{fields}`` — *not* ``str.format`` — because task
@@ -40,7 +45,7 @@ from pydantic import BaseModel, Field, ValidationError, model_validator
 
 logger = logging.getLogger(__name__)
 
-Scoring = Literal["judge", "dedupe", "structured"]
+Scoring = Literal["judge", "dedupe", "structured", "external"]
 Relation = Literal["duplicate", "overlapping", "distinct"]
 
 SUITES_DIR_ENV = "AGENTKEEL_SUITES_DIR"
@@ -134,6 +139,7 @@ class Suite(BaseModel):
             task.golden, str
         ):
             raise ValueError(f"task {task.id!r}: judge golden must be a reference string or null")
+        # "external": golden is unconstrained (usually null) — the external driver owns scoring.
 
     # -- helpers -----------------------------------------------------------------
 

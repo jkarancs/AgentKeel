@@ -1,0 +1,8 @@
+{
+    "id":  "s-06-roman",
+    "input":  "Fix roman_to_int(): subtractive pairs must subtract (IX=9); invalid characters and empty string raise ValueError.",
+    "golden":  null,
+    "metadata":  {
+                     "band":  "S"
+                 }
+}

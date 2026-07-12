@@ -1,0 +1,8 @@
+{
+    "id":  "s-02-interval-merge",
+    "input":  "Fix merge_intervals(): merge overlapping AND touching intervals, handle unsorted input, never mutate the input.",
+    "golden":  null,
+    "metadata":  {
+                     "band":  "S"
+                 }
+}

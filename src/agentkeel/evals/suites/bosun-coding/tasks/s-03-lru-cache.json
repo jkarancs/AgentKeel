@@ -1,0 +1,8 @@
+{
+    "id":  "s-03-lru-cache",
+    "input":  "Fix LRUCache: FIFO today — get() and put() on existing keys must refresh recency so eviction is least-recently-used.",
+    "golden":  null,
+    "metadata":  {
+                     "band":  "S"
+                 }
+}

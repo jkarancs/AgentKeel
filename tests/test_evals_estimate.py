@@ -50,6 +50,16 @@ def judge_suite() -> Suite:
 
 
 class TestEstimate:
+    def test_external_suites_cost_nothing_here(self, tmp_path: Path) -> None:
+        external = Suite(
+            name="bosun-coding", scoring="external",
+            tasks=[Task(id="s-01", input="fix it", metadata={"band": "S"})],
+        )
+        estimate = estimate_sweep(
+            [external, structured_suite()], ["cheap/a"], make_registry(tmp_path)
+        )
+        assert estimate.total_cells == 2  # only the structured suite's tasks
+
     def test_cells_and_generation_cost(self, tmp_path: Path) -> None:
         estimate = estimate_sweep(
             [structured_suite()], ["cheap/a", "mid/b"], make_registry(tmp_path)

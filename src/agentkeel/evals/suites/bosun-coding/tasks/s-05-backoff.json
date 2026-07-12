@@ -1,0 +1,8 @@
+{
+    "id":  "s-05-backoff",
+    "input":  "Fix backoff_delay(): 1-based attempts starting at base, doubling per attempt, clamped to cap; ValueError for attempt \u003c 1.",
+    "golden":  null,
+    "metadata":  {
+                     "band":  "S"
+                 }
+}

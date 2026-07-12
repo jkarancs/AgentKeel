@@ -1,0 +1,8 @@
+{
+    "id":  "m-02-inventory",
+    "input":  "Add reservations to Inventory: reserve/release/commit/reserved with InventoryError guards; reserved stock excluded from available().",
+    "golden":  null,
+    "metadata":  {
+                     "band":  "M"
+                 }
+}

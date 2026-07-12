@@ -9,7 +9,7 @@ import pytest
 from conftest import FIXTURES
 
 from agentkeel.errors import ProviderError
-from agentkeel.registry import Registry
+from agentkeel.registry import Registry, load_tier_aliases
 
 MODELS_PAYLOAD = json.loads((FIXTURES / "models_response.json").read_text(encoding="utf-8"))
 
@@ -88,6 +88,58 @@ class TestTomlOverlay:
     def test_by_tier_rejects_unknown_tier(self) -> None:
         with pytest.raises(ValueError, match="unknown tier"):
             refreshed_registry().by_tier("luxury")  # type: ignore[arg-type]
+
+
+class TestTierAliases:
+    """P6 seam: aliases from AgentBosun's LiteLLM tier config resolve to catalog entries."""
+
+    TIER_YAML = """\
+model_list:
+  - model_name: tier5
+    litellm_params:
+      model: openrouter/deepseek/deepseek-v4-flash
+      api_key: os.environ/OPENROUTER_API_KEY
+  - model_name: tier3
+    litellm_params:
+      model: openrouter/mystery/uncached-model
+"""
+
+    def tier_registry(self, tmp_path: Path) -> Registry:
+        config = tmp_path / "tiers.yaml"
+        config.write_text(self.TIER_YAML, encoding="utf-8")
+        registry = Registry(tier_config=config)
+        registry.refresh(lambda: MODELS_PAYLOAD)
+        return registry
+
+    def test_load_tier_aliases_strips_upstream_prefix(self, tmp_path: Path) -> None:
+        config = tmp_path / "tiers.yaml"
+        config.write_text(self.TIER_YAML, encoding="utf-8")
+        assert load_tier_aliases(config) == {
+            "tier5": "deepseek/deepseek-v4-flash",
+            "tier3": "mystery/uncached-model",
+        }
+
+    def test_alias_prices_come_from_the_catalog(self, tmp_path: Path) -> None:
+        entry = self.tier_registry(tmp_path).get("tier5")
+        assert entry is not None
+        assert entry.id == "tier5"
+        assert entry.usd_per_mtok_in == pytest.approx(0.09)  # never duplicated in the yaml
+        assert entry.cost_usd(1000, 500) == pytest.approx(0.00018)
+
+    def test_alias_to_uncached_model_resolves_without_prices(self, tmp_path: Path) -> None:
+        entry = self.tier_registry(tmp_path).get("tier3")
+        assert entry is not None
+        assert entry.usd_per_mtok_in is None
+
+    def test_aliases_never_join_curated_tiers(self, tmp_path: Path) -> None:
+        registry = self.tier_registry(tmp_path)
+        assert registry.get("tier5") is not None
+        for tier in ("cheap", "mid", "frontier"):
+            assert all(not entry.id.startswith("tier") for entry in registry.by_tier(tier))
+
+    def test_missing_tier_config_raises(self, tmp_path: Path) -> None:
+        with pytest.raises(ProviderError, match="no LiteLLM tier config"):
+            load_tier_aliases(tmp_path / "nope.yaml")
 
 
 class TestCache:

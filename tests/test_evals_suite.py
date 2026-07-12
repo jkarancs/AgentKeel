@@ -57,6 +57,27 @@ class TestPackagedSuites:
         assert len(suite.unapproved) == len(suite.tasks)  # all draft goldens
 
 
+class TestExternalScoring:
+    """P6: externally driven suites (AgentBosun's bosun-coding) load but never sweep."""
+
+    def test_bosun_coding_suite_ships(self) -> None:
+        suite = next(s for s in load_all() if s.name == "bosun-coding")
+        assert suite.scoring == "external"
+        assert not suite.needs_judge
+        assert len(suite.tasks) >= 12
+        assert {task.metadata.get("band") for task in suite.tasks} == {"S", "M", "L"}
+        assert all(task.golden is None for task in suite.tasks)
+
+    def test_external_suite_loads_without_rubric_or_golden(self, tmp_path: Path) -> None:
+        _write_suite(
+            tmp_path, "ext", "name: ext\nscoring: external\n",
+            [{"id": "t1", "input": "do the thing", "metadata": {"band": "S"}}],
+        )
+        suite = load_suite(tmp_path / "ext")
+        assert suite.scoring == "external"
+        assert suite.tasks[0].golden is None
+
+
 class TestLoadAndRender:
     def test_render_prompt_substitutes_input_and_schema(self, tmp_path: Path) -> None:
         _write_suite(

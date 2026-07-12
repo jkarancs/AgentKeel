@@ -128,6 +128,11 @@ class _Sweep:
         done = self.store.done_cells(run_id)
 
         for suite in suites:
+            if suite.scoring == "external":
+                # Externally driven (e.g. AgentBosun's bosun-coding golden set): its own
+                # harness writes the cells; the sweep just leaves it alone.
+                self.progress(f"skip suite {suite.name} (externally driven)")
+                continue
             tasks = self._tasks_for(suite)
             pool = resolve_judge_pool(suite, self.registry) if suite.needs_judge else None
             for task in tasks:

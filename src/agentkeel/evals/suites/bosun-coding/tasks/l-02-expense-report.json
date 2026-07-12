@@ -1,0 +1,8 @@
+{
+    "id":  "l-02-expense-report",
+    "input":  "Implement expenses.py from spec: strict CSV loading with row-numbered ValueErrors and a byte-exact monthly per-category text report.",
+    "golden":  null,
+    "metadata":  {
+                     "band":  "L"
+                 }
+}

@@ -1,0 +1,10 @@
+name: bosun-coding
+description: >
+  Golden coding task set v0 (AgentBosun P6): 13 tasks in three bands — S function-level
+  fixes, M small features with tests, L mini-apps from spec. Externally driven: the
+  executable fixtures (working repos + hidden verifier tests) live in
+  AgentBosun/fixtures/golden/, and its drivers (P6 dumb baseline, P7 agentic worker)
+  generate, verify, and write the scored cells into eval_results under this suite name.
+  The sweep runner and cost estimator skip this suite; a consistency test in AgentBosun
+  keeps these task definitions in lockstep with the fixtures.
+scoring: external

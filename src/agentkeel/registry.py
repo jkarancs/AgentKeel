@@ -10,11 +10,17 @@ Two layers merge into the registry:
 
 Tiers are hand-assigned (``cheap``/``mid``/``frontier``); the API has no such
 notion, so ``by_tier`` only ever returns curated models.
+
+A third, optional layer serves AgentBosun (P6): ``tier_config`` points at a LiteLLM
+router config (AgentBosun's ``config/tiers.yaml`` — the tier registry of record), whose
+``tier1..tier5`` aliases become resolvable entries priced from the cached catalog. Prices
+are never duplicated into that file; the alias entry *is* the underlying model's entry.
 """
 
 from __future__ import annotations
 
 import json
+import logging
 import tomllib
 from collections.abc import Callable
 from datetime import UTC, datetime
@@ -22,10 +28,13 @@ from importlib.resources import files
 from pathlib import Path
 from typing import Any, Literal
 
+import yaml
 from pydantic import BaseModel
 
 from agentkeel.errors import ProviderError
 from agentkeel.paths import agentkeel_home
+
+logger = logging.getLogger(__name__)
 
 Tier = Literal["cheap", "mid", "frontier"]
 TIERS: tuple[Tier, ...] = ("cheap", "mid", "frontier")
@@ -64,10 +73,16 @@ class ModelEntry(BaseModel):
 
 
 class Registry:
-    def __init__(self, cache_path: str | Path | None = None) -> None:
+    def __init__(
+        self,
+        cache_path: str | Path | None = None,
+        *,
+        tier_config: str | Path | None = None,
+    ) -> None:
         self.cache_path = (
             Path(cache_path) if cache_path is not None else agentkeel_home() / "models_cache.json"
         )
+        self.tier_config = Path(tier_config) if tier_config is not None else None
         self._entries: dict[str, ModelEntry] | None = None
 
     # -- lookups -----------------------------------------------------------------
@@ -128,6 +143,17 @@ class Registry:
             for model_id, overrides in _toml_overrides().items():
                 base = entries.get(model_id) or ModelEntry(id=model_id)
                 entries[model_id] = base.model_copy(update=overrides)
+            if self.tier_config is not None:
+                for alias, target in load_tier_aliases(self.tier_config).items():
+                    base = entries.get(target)
+                    if base is None:
+                        logger.debug("tier alias %s -> %s: not in the catalog cache", alias, target)
+                        base = ModelEntry(id=target)
+                    # Alias entries answer lookups/pricing but never join a hand-curated tier
+                    # (they would duplicate their underlying model in by_tier results).
+                    entries[alias] = base.model_copy(
+                        update={"id": alias, "name": f"{alias} -> {target}", "tier": None}
+                    )
             self._entries = entries
         return self._entries
 
@@ -172,3 +198,29 @@ def _as_float(value: Any) -> float | None:
 def _toml_overrides() -> dict[str, dict[str, Any]]:
     text = files("agentkeel").joinpath("models.toml").read_text(encoding="utf-8")
     return tomllib.loads(text).get("models", {})
+
+
+def load_tier_aliases(config_path: str | Path) -> dict[str, str]:
+    """``{alias: catalog model id}`` from a LiteLLM router config's ``model_list``.
+
+    The one upstream is OpenRouter (AgentBosun merge amendment 1), so the route prefix
+    ``openrouter/`` is stripped to recover the catalog id this registry prices. Semantic
+    validation of the file (alias scheme, vendors, roles) is AgentBosun's job — here a
+    malformed file just yields no aliases for its broken entries.
+    """
+    path = Path(config_path)
+    if not path.is_file():
+        raise ProviderError(f"no LiteLLM tier config at {path}")
+    try:
+        raw = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    except yaml.YAMLError as exc:
+        raise ProviderError(f"{path}: invalid YAML — {exc}") from exc
+    aliases: dict[str, str] = {}
+    for item in raw.get("model_list") or []:
+        if not isinstance(item, dict):
+            continue
+        alias = item.get("model_name")
+        route = (item.get("litellm_params") or {}).get("model")
+        if isinstance(alias, str) and isinstance(route, str):
+            aliases[alias] = route.removeprefix("openrouter/")
+    return aliases

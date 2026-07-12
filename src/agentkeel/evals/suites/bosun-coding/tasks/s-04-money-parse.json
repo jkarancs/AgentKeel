@@ -1,0 +1,8 @@
+{
+    "id":  "s-04-money-parse",
+    "input":  "Fix parse_amount(): thousands separators, accounting negatives in parentheses, whitespace; ValueError on garbage and unbalanced parens.",
+    "golden":  null,
+    "metadata":  {
+                     "band":  "S"
+                 }
+}

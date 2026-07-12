@@ -65,6 +65,8 @@ def estimate_sweep(
         contestant_entry = registry.get(model)
         row.priced = _has_price(registry, model)
         for suite in suites:
+            if suite.scoring == "external":
+                continue  # its own harness generates + estimates; the sweep never pays here
             pool = resolve_judge_pool(suite, registry) if suite.needs_judge else None
             judge_model = pool.judge_for(model) if pool else None
             for task in suite.tasks:

@@ -1,0 +1,8 @@
+{
+    "id":  "s-01-slugify",
+    "input":  "Fix slugify(): collapse separator runs to one hyphen, strip edge hyphens, treat every non-alphanumeric (incl. underscores) as a separator.",
+    "golden":  null,
+    "metadata":  {
+                     "band":  "S"
+                 }
+}

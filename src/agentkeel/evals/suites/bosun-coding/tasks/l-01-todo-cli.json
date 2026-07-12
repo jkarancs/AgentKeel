@@ -1,0 +1,8 @@
+{
+    "id":  "l-01-todo-cli",
+    "input":  "Implement todo.py from spec: JSON-backed CLI with add/list/done/remove, --db path, persistent never-reused ids, exact output contract.",
+    "golden":  null,
+    "metadata":  {
+                     "band":  "L"
+                 }
+}

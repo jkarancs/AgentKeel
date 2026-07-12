@@ -1,0 +1,8 @@
+{
+    "id":  "m-03-markdown-toc",
+    "input":  "Add toc(markdown, max_level=3): bullet-list TOC for H2..max_level with GitHub-style anchors, skipping headings inside code fences.",
+    "golden":  null,
+    "metadata":  {
+                     "band":  "M"
+                 }
+}
