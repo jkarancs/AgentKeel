@@ -1,8 +1,9 @@
-"""The `agentkeel evals` CLI: list / estimate / run (dry-run) / report / calibrate, offline."""
+"""The `agentkeel evals` CLI: list / estimate / run / report / calibrate / pairwise, offline."""
 
 from __future__ import annotations
 
 import json
+import re
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -104,6 +105,53 @@ class TestReport:
         result = CliRunner().invoke(app, ["evals", "report"])
         assert result.exit_code == 1
         assert "no eval runs" in result.output
+
+
+def pairwise_verdict(request: httpx.Request) -> httpx.Response:
+    """The judge always prefers the summary containing 'GOOD' (consistent across both orders)."""
+    body = json.loads(request.content)
+    assert body["response_format"]["json_schema"]["name"] == "PairwiseVerdict"
+    user = body["messages"][-1]["content"]
+    a = re.search(r"=== SUMMARY A ===\n(.*?)\n\n=== SUMMARY B ===", user, re.S).group(1)
+    b = re.search(r"=== SUMMARY B ===\n(.*?)\n\nWhich", user, re.S).group(1)
+    winner = "A" if "GOOD" in a else "B" if "GOOD" in b else "tie"
+    return httpx.Response(200, json={
+        "model": "j",
+        "choices": [{"message": {"role": "assistant",
+                                 "content": json.dumps({"winner": winner, "reason": "r"})},
+                     "finish_reason": "stop"}],
+        "usage": {"prompt_tokens": 100, "completion_tokens": 10, "cost": 0.0001},
+    })
+
+
+class TestPairwise:
+    @respx.mock
+    def test_ranks_models_and_reports_agreement(
+        self, isolated_home: Path, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    ) -> None:
+        respx.post(f"{BASE}/chat/completions").mock(side_effect=pairwise_verdict)
+        monkeypatch.setenv("OPENROUTER_API_KEY", "sk-or-test")
+        # Seed a sweep run with summaries for 2 real long-suite tasks x 2 models.
+        store = EvalStore()
+        store.start_run("pr1", suites=["vidsavant-summarization-long"],
+                        models=["good/m", "bad/m"], samples_per_task=1)
+        for task in ("earnings-nimbus-q3", "tech-tcp-congestion"):
+            store.record_result(run_id="pr1", suite="vidsavant-summarization-long", task_id=task,
+                                model="good/m", sample=0, status="ok",
+                                output="GOOD faithful summary [00:00].")
+            store.record_result(run_id="pr1", suite="vidsavant-summarization-long", task_id=task,
+                                model="bad/m", sample=0, status="ok", output="bad.")
+        out = tmp_path / "rep"
+        result = CliRunner().invoke(app, [
+            "evals", "pairwise", "--suite", "vidsavant-summarization-long",
+            "--judges", "openai/j1,google/j2", "--run-id", "pr1", "--out", str(out), "--yes",
+        ])
+        assert result.exit_code == 0, result.output
+        assert "consensus ranking" in result.output
+        assert "ranking rho" in result.output  # inter-judge agreement line
+        # 'good/m' beats 'bad/m' for both judges -> ranked first in the consensus table
+        assert result.output.index("good/m") < result.output.index("bad/m")
+        assert (out / "pairwise-vidsavant-summarization-long.md").exists()
 
 
 class TestCalibrate:

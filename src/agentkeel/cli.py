@@ -30,6 +30,8 @@ from agentkeel.evals import (
     sweep,
 )
 from agentkeel.evals.calibration import judge_human_agreement
+from agentkeel.evals.generation import approx_tokens
+from agentkeel.evals.pairwise import render_pairwise_markdown, run_pairwise_study
 from agentkeel.evals.suite import Suite
 from agentkeel.mcp_client import MCPError, MCPToolset
 from agentkeel.registry import TIERS, Registry
@@ -441,6 +443,100 @@ def evals_calibrate(
     verdict = "TRUST" if agreement.kappa >= 0.4 else "ITERATE THE RUBRIC"
     decision = "yes" if agreement.kappa >= 0.4 else "no"
     typer.echo(f"\nkappa >= 0.4? {decision} -> {verdict}")
+
+
+@evals_app.command("pairwise")
+def evals_pairwise(
+    suite: str = typer.Option(..., "--suite", help="Judge suite whose summaries to compare."),
+    judges: str = typer.Option(
+        ..., "--judges", help="Comma-separated judge model ids (>=2 for inter-judge agreement)."
+    ),
+    run_id: str | None = typer.Option(None, "--run-id", help="Sweep run to reuse (else latest)."),
+    models: str | None = typer.Option(None, "--models", help="Subset of models (default: all)."),
+    exclude_task: list[str] = typer.Option(
+        [], "--exclude-task", help="Task id to skip, e.g. a very long transcript (repeatable)."
+    ),
+    out: Path = typer.Option(Path("eval-report"), "--out", help="Directory for the report."),
+    yes: bool = typer.Option(False, "--yes", help="Skip the cost confirmation prompt."),
+) -> None:
+    """Rank a suite's models by pairwise A-vs-B judging (reuses a sweep's summaries; no regen).
+
+    Runs each pair in both display orders (cancels position bias) with each judge, then reports
+    per-judge Bradley-Terry rankings and inter-judge agreement -- a human-free trust signal.
+    """
+    registry = Registry()
+    store = EvalStore()
+    run = run_id or store.latest_run_id()
+    if run is None:
+        _fail("no eval runs recorded yet -- run a sweep first")
+    the_suite = _load_suites(suite)[0]
+    results = [
+        r for r in store.results(run)
+        if r.suite == suite and r.status == "ok" and (r.output or "").strip()
+    ]
+    if not results:
+        _fail(f"no scored summaries for suite {suite!r} in run {run}")
+    outputs = {(r.task_id, r.model): r.output or "" for r in results}
+    model_ids = _parse_models(models) if models else sorted({r.model for r in results})
+    if len(model_ids) < 2:
+        _fail("pairwise needs at least 2 models to compare")
+    judge_ids = [j.strip() for j in judges.split(",") if j.strip()]
+    if not judge_ids:
+        _fail("pass --judges model-a,model-b")
+    task_input = {t.id: t.input for t in the_suite.tasks}
+    task_ids = sorted({t for (t, _m) in outputs if t in task_input} - set(exclude_task))
+
+    projected = _pairwise_cost(the_suite, outputs, model_ids, judge_ids, task_ids, registry)
+    n_calls = len(task_ids) * len(model_ids) * (len(model_ids) - 1) // 2 * 2 * len(judge_ids)
+    typer.echo(
+        f"pairwise: {len(task_ids)} task(s) x {len(model_ids)} models x {len(judge_ids)} judge(s) "
+        f"= {n_calls} calls, projected ${projected:.4f}"
+    )
+    if not yes:
+        typer.confirm("proceed with the paid pairwise study?", abort=True)
+
+    client = Client(registry=registry, meter=Meter())
+    study = run_pairwise_study(
+        client, suite=the_suite, outputs=outputs, models=model_ids, judges=judge_ids,
+        run_id=run, exclude_tasks=tuple(exclude_task),
+        progress=lambda message: typer.echo(f"  {message}"),
+    )
+    out.mkdir(parents=True, exist_ok=True)
+    report_path = out / f"pairwise-{suite}.md"
+    report_path.write_text(render_pairwise_markdown(study), encoding="utf-8")
+    typer.echo(f"\nwrote {report_path}")
+    typer.echo("\nconsensus ranking (mean Bradley-Terry strength):")
+    _print_table(
+        ["#", "model"],
+        [[str(i), m] for i, m in enumerate(study.consensus_ranking(), 1)],
+    )
+    for judge_a, judge_b, agree in study.agreements:
+        typer.echo(
+            f"agreement {judge_a} vs {judge_b}: "
+            f"verdict {agree['verdict_agreement']:.0%}, "
+            f"non-contradiction {agree['non_contradiction']:.0%}, "
+            f"ranking rho {agree['ranking_spearman']:+.2f}"
+        )
+
+
+def _pairwise_cost(suite, outputs, models, judges, task_ids, registry: Registry) -> float:  # noqa: ANN001
+    """Projected pairwise cost: each pair judged in both orders by each judge."""
+    total = 0.0
+    n_pairs = len(models) * (len(models) - 1) // 2
+    task_in = {t.id: t.input for t in suite.tasks}
+    for judge in judges:
+        entry = registry.get(judge)
+        if entry is None:
+            continue
+        for task_id in task_ids:
+            summ_tokens = sum(
+                approx_tokens(outputs.get((task_id, m), "")) for m in models
+            ) / max(len(models), 1) * 2  # ~two summaries per comparison
+            per_call_in = approx_tokens(task_in.get(task_id, "")) + summ_tokens + 250
+            calls = n_pairs * 2  # both orders
+            cost = entry.cost_usd(int(per_call_in), 100)
+            total += (cost or 0.0) * calls
+    return total
 
 
 def _load_suites(suite: str) -> list[Suite]:

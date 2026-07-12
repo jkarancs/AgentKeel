@@ -19,17 +19,21 @@ from __future__ import annotations
 
 import itertools
 import logging
+import statistics
 from collections import defaultdict
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Literal
 
 from pydantic import BaseModel
 
+from agentkeel.errors import ProviderError
 from agentkeel.evals.calibration import spearman
 from agentkeel.types import Message
 
 if TYPE_CHECKING:
     from agentkeel.client import Client
+    from agentkeel.evals.suite import Suite
 
 logger = logging.getLogger(__name__)
 
@@ -212,3 +216,110 @@ def inter_judge_agreement(report_a: JudgeReport, report_b: JudgeReport) -> dict[
 
 def unordered_pairs(models: list[str]) -> list[tuple[str, str]]:
     return list(itertools.combinations(models, 2))
+
+
+# -- study orchestration + report (reuses already-generated summaries) -----------------------
+
+
+@dataclass
+class PairwiseStudy:
+    suite: str
+    run_id: str
+    judges: list[str]
+    models: list[str]
+    tasks: list[str]
+    reports: list[JudgeReport]
+    #: (judge_a, judge_b, agreement metrics) for every judge pair.
+    agreements: list[tuple[str, str, dict[str, float]]] = field(default_factory=list)
+
+    def consensus_ranking(self) -> list[str]:
+        """Models best-first by mean Bradley–Terry strength across judges."""
+        mean = {m: statistics.mean(r.strength[m] for r in self.reports) for m in self.models}
+        return sorted(self.models, key=lambda m: mean[m], reverse=True)
+
+
+def run_pairwise_study(
+    client: Client,
+    *,
+    suite: Suite,
+    outputs: dict[tuple[str, str], str],
+    models: list[str],
+    judges: list[str],
+    run_id: str = "",
+    exclude_tasks: tuple[str, ...] = (),
+    progress: Callable[[str], None] | None = None,
+) -> PairwiseStudy:
+    """Run every judge over all model pairs on each task (both orders) using stored ``outputs``."""
+    emit = progress or (lambda _m: None)
+    task_input = {task.id: task.input for task in suite.tasks}
+    task_ids = sorted(
+        {tid for (tid, _m) in outputs if tid in task_input} - set(exclude_tasks)
+    )
+    pairs = unordered_pairs(models)
+    reports: list[JudgeReport] = []
+    for judge_model in judges:
+        judge = PairwiseJudge(client, model=judge_model, rubric=suite.rubric_text or "")
+        verdicts: list[Verdict] = []
+        with client.meter.context(agent="evals", task="pairwise"):
+            for task_id in task_ids:
+                for model_a, model_b in pairs:
+                    out_a = outputs.get((task_id, model_a), "")
+                    out_b = outputs.get((task_id, model_b), "")
+                    try:
+                        winner, consistent = compare_both_orders(
+                            judge, task_input[task_id], model_a, out_a, model_b, out_b
+                        )
+                    except ProviderError as exc:
+                        emit(f"ERR {judge_model} {task_id}: {type(exc).__name__}")
+                        continue
+                    verdicts.append(Verdict(task_id, model_a, model_b, winner, consistent))
+        report = summarize_judge(judge_model, models, verdicts)
+        reports.append(report)
+        emit(f"{judge_model}: {len(verdicts)} pairs, flip-rate {report.flip_rate:.0%}")
+    agreements = [
+        (reports[i].judge, reports[j].judge, inter_judge_agreement(reports[i], reports[j]))
+        for i, j in itertools.combinations(range(len(reports)), 2)
+    ]
+    return PairwiseStudy(
+        suite=suite.name, run_id=run_id, judges=list(judges),
+        models=list(models), tasks=task_ids, reports=reports, agreements=agreements,
+    )
+
+
+def render_pairwise_markdown(study: PairwiseStudy) -> str:
+    lines = [
+        f"# Pairwise study — `{study.suite}`",
+        "",
+        f"- Judges: {', '.join(study.judges)}",
+        f"- Models: {', '.join(study.models)}",
+        f"- Tasks: {len(study.tasks)}  ·  pairs/judge: "
+        f"{len(study.reports[0].verdicts) if study.reports else 0}",
+        "",
+        "## Consensus ranking (mean Bradley–Terry strength)",
+        "",
+        "| # | model |",
+        "|---|---|",
+    ]
+    for rank, model in enumerate(study.consensus_ranking(), 1):
+        lines.append(f"| {rank} | `{model}` |")
+    for report in study.reports:
+        lines += [
+            "",
+            f"## Judge `{report.judge}` (position-bias flip rate {report.flip_rate:.0%})",
+            "",
+            "| # | model | win% | BT strength |",
+            "|---|---|---|---|",
+        ]
+        for rank, model in enumerate(report.ranking, 1):
+            win = f"{report.win_rate[model]:.0%}"
+            lines.append(f"| {rank} | `{model}` | {win} | {report.strength[model]:.2f} |")
+    lines += ["", "## Inter-judge agreement (no human)", ""]
+    for judge_a, judge_b, agree in study.agreements:
+        lines += [
+            f"**`{judge_a}` vs `{judge_b}`**",
+            f"- verdict agreement: {agree['verdict_agreement']:.0%}  ·  "
+            f"non-contradiction: {agree['non_contradiction']:.0%}  ·  "
+            f"ranking Spearman: {agree['ranking_spearman']:+.2f}",
+            "",
+        ]
+    return "\n".join(lines).rstrip() + "\n"

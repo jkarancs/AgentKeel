@@ -9,6 +9,12 @@ latency matrix.
 from agentkeel.evals.calibration import Agreement, cohens_kappa, judge_human_agreement, spearman
 from agentkeel.evals.estimate import ModelEstimate, SweepEstimate, estimate_sweep
 from agentkeel.evals.judge import Judge, JudgePool, model_family, resolve_judge_pool
+from agentkeel.evals.pairwise import (
+    PairwiseJudge,
+    PairwiseStudy,
+    compare_both_orders,
+    run_pairwise_study,
+)
 from agentkeel.evals.report import ModelScore, SuiteReport, aggregate, build_report
 from agentkeel.evals.runner import SweepSummary, sweep
 from agentkeel.evals.scorers import ScoreResult, score_dedupe, score_structured
@@ -31,7 +37,11 @@ __all__ = [
     "JudgePool",
     "ModelEstimate",
     "ModelScore",
+    "PairwiseJudge",
+    "PairwiseStudy",
     "ScoreResult",
+    "compare_both_orders",
+    "run_pairwise_study",
     "Suite",
     "SuiteError",
     "SuiteReport",
