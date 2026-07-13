@@ -253,3 +253,70 @@ class TestSchemaAndAggregation:
                        latency_ms=1, error="x" * 2000)
         [row] = read_calls(isolated_home)
         assert len(row["error"]) == 500
+
+
+class TestCacheTokens:
+    """P8 prompt caching: cache-read/write usage lands on the completion and in the DB."""
+
+    @respx.mock
+    def test_openai_details_shape(self, isolated_home: Path) -> None:
+        response = dict(
+            CHAT_RESPONSE,
+            usage={
+                "prompt_tokens": 1000,
+                "completion_tokens": 500,
+                "prompt_tokens_details": {"cached_tokens": 700},
+            },
+        )
+        respx.post(f"{BASE}/chat/completions").mock(
+            return_value=httpx.Response(200, json=response)
+        )
+        completion = make_client().complete(_messages(), model=PRICED_MODEL)
+        assert completion.cached_prompt_tokens == 700
+        assert completion.cache_write_tokens is None
+        [row] = read_calls(isolated_home)
+        assert row["cached_tokens"] == 700
+        assert row["cache_write_tokens"] is None
+
+    @respx.mock
+    def test_anthropic_top_level_shape(self, isolated_home: Path) -> None:
+        response = dict(
+            CHAT_RESPONSE,
+            usage={
+                "prompt_tokens": 1000,
+                "completion_tokens": 500,
+                "cache_read_input_tokens": 600,
+                "cache_creation_input_tokens": 250,
+            },
+        )
+        respx.post(f"{BASE}/chat/completions").mock(
+            return_value=httpx.Response(200, json=response)
+        )
+        completion = make_client().complete(_messages(), model=PRICED_MODEL)
+        assert completion.cached_prompt_tokens == 600
+        assert completion.cache_write_tokens == 250
+        [row] = read_calls(isolated_home)
+        assert row["cached_tokens"] == 600
+        assert row["cache_write_tokens"] == 250
+
+    @respx.mock
+    def test_absent_cache_usage_stays_null(self, isolated_home: Path) -> None:
+        respx.post(f"{BASE}/chat/completions").mock(
+            return_value=httpx.Response(200, json=CHAT_RESPONSE)
+        )
+        completion = make_client().complete(_messages(), model=PRICED_MODEL)
+        assert completion.cached_prompt_tokens is None  # "said nothing" != "measured miss"
+        [row] = read_calls(isolated_home)
+        assert row["cached_tokens"] is None
+
+    def test_aggregate_sums_cache_columns(self) -> None:
+        meter = Meter()
+        with meter.context(agent="developer"):
+            meter.record(model="m", kind="complete", status="ok", latency_ms=1,
+                         prompt_tokens=1000, cached_tokens=600, cache_write_tokens=100)
+            meter.record(model="m", kind="complete", status="ok", latency_ms=1,
+                         prompt_tokens=1000, cached_tokens=400)
+        [row] = meter.aggregate(by="agent")
+        assert row["cached_tokens"] == 1000
+        assert row["cache_write_tokens"] == 100
+        assert row["prompt_tokens"] == 2000

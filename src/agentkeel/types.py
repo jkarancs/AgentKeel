@@ -91,6 +91,11 @@ class Completion(BaseModel):
     model: str | None = None
     prompt_tokens: int | None = None
     completion_tokens: int | None = None
+    #: Prompt tokens served from the provider's prompt cache (a subset of ``prompt_tokens``);
+    #: ``cache_write_tokens`` is what was written to the cache (Anthropic bills these extra).
+    #: None = the provider reported nothing, 0 = it reported a miss.
+    cached_prompt_tokens: int | None = None
+    cache_write_tokens: int | None = None
     tool_calls: list[ToolCall] = []
     finish_reason: str | None = None
 

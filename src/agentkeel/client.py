@@ -134,6 +134,8 @@ class Client:
             latency_ms=_elapsed_ms(started),
             prompt_tokens=completion.prompt_tokens,
             completion_tokens=completion.completion_tokens,
+            cached_tokens=completion.cached_prompt_tokens,
+            cache_write_tokens=completion.cache_write_tokens,
             cost_usd=self._registry_cost(
                 completion.model or model, completion.prompt_tokens, completion.completion_tokens
             ),
@@ -208,6 +210,7 @@ class Client:
             error = _error_text(exc)
             raise
         finally:
+            stream_cached, stream_cache_write = _cache_usage(usage)
             self.meter.record(
                 model=served_model or model,
                 kind="stream",
@@ -216,6 +219,8 @@ class Client:
                 ttft_ms=ttft_ms,
                 prompt_tokens=usage.get("prompt_tokens"),
                 completion_tokens=usage.get("completion_tokens"),
+                cached_tokens=stream_cached,
+                cache_write_tokens=stream_cache_write,
                 cost_usd=self._registry_cost(
                     served_model or model,
                     usage.get("prompt_tokens"),
@@ -390,11 +395,14 @@ class Client:
                 f"{self.provider} returned an unexpected response shape"
             ) from exc
         usage = data.get("usage") or {}
+        cached_tokens, cache_write_tokens = _cache_usage(usage)
         return Completion(
             text=text,
             model=data.get("model") or requested_model,
             prompt_tokens=usage.get("prompt_tokens"),
             completion_tokens=usage.get("completion_tokens"),
+            cached_prompt_tokens=cached_tokens,
+            cache_write_tokens=cache_write_tokens,
             tool_calls=tool_calls,
             finish_reason=finish_reason,
         )
@@ -543,6 +551,25 @@ def _usage_cost(usage: dict[str, Any]) -> float | None:
         return float(cost) if cost is not None else None
     except (TypeError, ValueError):
         return None
+
+
+def _cache_usage(usage: dict[str, Any]) -> tuple[int | None, int | None]:
+    """(cache-read tokens, cache-write tokens) from a usage object, whichever dialect.
+
+    OpenAI-style responses put reads under ``prompt_tokens_details.cached_tokens``;
+    Anthropic (via LiteLLM/OpenRouter) reports top-level ``cache_read_input_tokens`` /
+    ``cache_creation_input_tokens``. Absent fields stay ``None`` — "provider said nothing"
+    must not masquerade as a measured cache miss.
+    """
+    details = usage.get("prompt_tokens_details") or {}
+    cached = details.get("cached_tokens")
+    if cached is None:
+        cached = usage.get("cache_read_input_tokens")
+    write = usage.get("cache_creation_input_tokens")
+    return (
+        int(cached) if isinstance(cached, (int, float)) else None,
+        int(write) if isinstance(write, (int, float)) else None,
+    )
 
 
 def _error_text(exc: Exception) -> str:

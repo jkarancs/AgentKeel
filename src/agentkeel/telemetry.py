@@ -81,6 +81,12 @@ _MIGRATIONS: dict[int, str] = {
     CREATE UNIQUE INDEX idx_eval_cell ON eval_results (run_id, suite, task_id, model, sample);
     CREATE INDEX idx_eval_run ON eval_results (run_id);
     """,
+    3: """
+    -- Prompt caching (P8). Cache-read/write token columns so hit rates and savings are
+    -- queryable per agent/role. NULL = the provider reported nothing for that call.
+    ALTER TABLE calls ADD COLUMN cached_tokens INTEGER;
+    ALTER TABLE calls ADD COLUMN cache_write_tokens INTEGER;
+    """,
 }
 SCHEMA_VERSION = max(_MIGRATIONS)
 
@@ -110,6 +116,8 @@ class Meter:
         latency_ms: float,
         prompt_tokens: int | None = None,
         completion_tokens: int | None = None,
+        cached_tokens: int | None = None,
+        cache_write_tokens: int | None = None,
         cost_usd: float | None = None,
         provider_cost_usd: float | None = None,
         ttft_ms: float | None = None,
@@ -120,9 +128,10 @@ class Meter:
             conn.execute(
                 """
                 INSERT INTO calls (ts, run_id, agent, task, model, kind, prompt_tokens,
-                                   completion_tokens, cost_usd, provider_cost_usd,
+                                   completion_tokens, cached_tokens, cache_write_tokens,
+                                   cost_usd, provider_cost_usd,
                                    latency_ms, ttft_ms, status, error)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     datetime.now(UTC).isoformat(),
@@ -133,6 +142,8 @@ class Meter:
                     kind,
                     prompt_tokens,
                     completion_tokens,
+                    cached_tokens,
+                    cache_write_tokens,
                     cost_usd,
                     provider_cost_usd,
                     latency_ms,
@@ -181,6 +192,8 @@ class Meter:
                        COUNT(*)                 AS calls,
                        SUM(prompt_tokens)       AS prompt_tokens,
                        SUM(completion_tokens)   AS completion_tokens,
+                       SUM(cached_tokens)       AS cached_tokens,
+                       SUM(cache_write_tokens)  AS cache_write_tokens,
                        SUM(cost_usd)            AS cost_usd,
                        SUM(provider_cost_usd)   AS provider_cost_usd
                 FROM calls {where}
@@ -189,8 +202,8 @@ class Meter:
                 """,
                 params,
             ).fetchall()
-        columns = ("key", "calls", "prompt_tokens", "completion_tokens", "cost_usd",
-                   "provider_cost_usd")
+        columns = ("key", "calls", "prompt_tokens", "completion_tokens", "cached_tokens",
+                   "cache_write_tokens", "cost_usd", "provider_cost_usd")
         return [dict(zip(columns, row, strict=True)) for row in rows]
 
     # -- internals ---------------------------------------------------------------

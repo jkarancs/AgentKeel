@@ -34,6 +34,8 @@ agentkeel keys set|status [provider]      # OS keyring; env var fallback for CI/
 agentkeel models list [--tier cheap|mid|frontier] [--all]
 agentkeel models refresh
 agentkeel costs [--since 7d] [--by model|agent|task]
+
+agentkeel evals pairwise --suite <judge-suite> --judges m1,m2 [--run-id R] [--models a,b] [--exclude-task keynote] [--out DIR] [--yes]
 ```
 
 ## Notes
